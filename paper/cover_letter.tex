@@ -1,0 +1,45 @@
+\documentclass[11pt]{letter}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{empty}
+
+\begin{document}
+
+\begin{flushleft}
+\textbf{Mingyang Pei, Ph.D.}\\
+School of Civil Engineering and Transportation, South China University of Technology\\
+Wushan Road 381, Tianhe District, Guangzhou 510641, PR China \;\textbar\; mingyang@scut.edu.cn\\
+December 23, 2026
+\end{flushleft}
+
+Dear Editors of the \textit{European Journal of Operational Research},
+
+We submit our manuscript \textbf{``Certified Energy Routing of Urban Drone Delivery Fleets in Three-Dimensional Airspace: A Branch-and-Price Framework with an Online Trajectory Oracle''} for consideration as a regular research paper.
+
+\textbf{Problem.} Drone-based last-mile delivery is a live logistics mode, yet a fleet operator cannot currently certify that a dispatch plan is either energy-feasible or near-optimal: every sortie must physically clear three-dimensional building obstacles within its battery reserve, energy grows steeply with payload and climb, and prevailing exact routing models price arcs on unobstructed planar networks with no account of either.
+
+\textbf{Approach and methodological contributions.} We couple a blade element momentum energy model with variationally energy-optimal cruise profiles and obstacle clearance into an \emph{online visibility/height-layer trajectory planner} that synthesizes explicit, clearance-validated continuous-height arc trajectories and payload-dependent energies at query time (no offline precomputed trajectory table); deliveries form a set-partitioning problem solved by branch-and-price. The guarantees rest on three transferable methodological results, which we position explicitly against the energy-aware exact literature (Cheng et al.\ 2020; Xia et al.\ 2023; Pei et al.\ 2024, 2025) in a capability table:
+\begin{enumerate}
+\item \textbf{Certified pricing under an online oracle.} The backward suffix-load Pareto dominance, energy pruning, and floor-quantization lower bounds are proved valid for load- and altitude-dependent 3D arc costs, and cut-aware Farley certificates (including exact state-augmented pricing over subset-row inequalities) preserve anytime global lower bounds while trajectory queries arrive on demand.
+\item \textbf{A lazy dual-channel oracle with proved admissibility.} Exact trajectory costs for columns and incumbents are separated from an admissible floor-anchor lower-bound channel whose lazy updates are proved monotone and admissibility-preserving.
+\item \textbf{An obstacle-disjunctive branch-cut lower bound} valid for all model-feasible continuous trajectories---each blocking building forces a lateral-geodesic or roof-overtop branch, each relaxed by a time-allocation LP over a certified power envelope---not only for the declared planner class within which the tight certified gaps are reported.
+\end{enumerate}
+The master-problem cut layer (entry-arc rounded capacity and SRI-3 cuts) is likewise proved and implemented with exact cut-aware pricing, but is default-off in the production campaign; we note this limitation: the diagnostic root LP moves by only $+0.05\%$. The obstacle-disjunctive branch cut is the active cut mechanism, tightening the universal continuous-path bracket by up to 57 kJ (halving the universal gap on one benchmark) while preserving $\mathrm{LB}\le\mathrm{OPT}_{\mathrm{exact}}$.
+
+\textbf{Verification.} Independent verification is central to the paper: independent Held--Karp exact DPs that query the online oracle directly bracket the certified bounds on 10-customer instances; a commercial MILP solver on identical cost data reproduces the small-instance optima to three decimals yet returns neither incumbent nor competitive bound at 60 nodes; and the full-scale campaign is replicated across three random seeds on nine megacity instances, where the mean certified gap falls from 7.78\% for the base solver to 6.28\% for the full algorithm (worst 12.08\%, zero degradations). Under a planar benchmark with matched pre-release hover accounting, planar self-estimates underestimate mission energy by 1.53--2.17 times, 18.1\% of planar sorties breach the battery ceiling under 3D replay (against zero for certified plans, which save 21.0--37.7\% of executed energy); one 360~kJ battery cycle carries 18.3--21.1 parcels under certified plans versus 11.4--16.6 under planar execution (about 17.1--19.7 versus 21.7--31.6~kJ per delivered parcel).
+
+\textbf{Fit with the journal.} The manuscript contributes to EJOR's core remit of exact optimization with provable bounds: it establishes validity results for column generation whose pricing costs come from a non-convex physical oracle, a family of valid inequalities over continuous trajectory space, and a computational study whose certificates are externally checkable. Benchmark instances, the complete code base, one-command reproduction scripts for all headline tables, certified solutions, interactive visualizations, and a demonstration video are publicly available.
+
+The manuscript is original, has not been published elsewhere, is not under consideration by any other journal, and has no competing interests. All authors have approved the submission.
+
+\vspace{6pt}
+Sincerely,\\[4pt]
+Mingyang Pei, Ph.D.\\
+On behalf of all co-authors
+
+\end{document}

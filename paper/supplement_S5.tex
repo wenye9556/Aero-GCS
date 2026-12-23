@@ -1,0 +1,869 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\newtheorem{theorem}{Theorem}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{natbib}
+\bibliographystyle{elsarticle-harv} % APA 7th style, consistent with main manuscript
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+%% Supplementary numbering: sections S5.1..., tables S5.1...
+\renewcommand{\thesection}{S5.\arabic{section}}
+\renewcommand{\thetable}{S5.\arabic{table}}
+\renewcommand{\thefigure}{S5.\arabic{figure}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Online Supplement S5: Extended Notation, Aerodynamic Calibration, Solving Times, and Benchmark Formulation}
+
+\vspace{0.8em}
+Supplementary material (S5) for the manuscript\\
+\textit{``Certified Energy Routing of Urban Drone Delivery Fleets in Three-Dimensional Airspace: A Branch-and-Price Framework with an Online Trajectory Oracle''}\\
+submitted to the \textit{European Journal of Operational Research}.
+\end{center}
+
+\vspace{0.5em}
+\noindent This supplement collects supporting material referenced from the main text: extended notation, aerodynamic calibration, stage-by-stage solving times, the compact arc-flow MILP benchmark, full proofs, the cut and obstacle-cut derivations, tables of the channel and city profiles, and the planner component ablation.
+
+\vspace{1em}
+
+\section{Extended Notation}\label{sec:appendix_notation}
+\renewcommand{\theHtable}{A.\arabic{table}}
+
+Table~\ref{tab:notation_extended} lists the dual variables, bounds, and auxiliary functions that support the formulations of Sections~3 and~4 of the main manuscript.
+
+{\footnotesize
+\begin{longtable}{@{}p{0.14\textwidth} p{0.64\textwidth} p{0.16\textwidth}@{}}
+\caption{Duals, bounds, auxiliary functions, and secondary algorithmic notation.}\label{tab:notation_extended}\\
+\toprule
+Symbol & Description & Unit \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{continued} \\
+\toprule
+Symbol & Description & Unit \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{continued on next page} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{3}{@{}l}{\textbf{\textit{Duals and bounds}}} \\
+$\pi_i$ & Dual price of constraint $i$ & $kJ$ \\
+$\pi_i^{(\iota)}$ & Dual price at iteration $\iota$ & $kJ$ \\
+$\boldsymbol{\pi}$ & Dual vector of covering constraints & $kJ$ \\
+$\hat{\boldsymbol{\pi}}^{(\iota)}$ & Smoothed dual vector at iteration $\iota$ & $kJ$ \\
+$\mu_0$ & Fleet-cut multiplier (MP form, $\mu_0 = -\Sigma$) & $kJ$ \\
+$y_0$ & Dual of fleet upper cut ($y_0\le0$) & $kJ$ \\
+$y_1$ & Dual of fleet lower cut ($y_1\ge0$) & $kJ$ \\
+$\Sigma^{(\iota)}$ & Aggregated fleet dual at $\iota$ & $kJ$ \\
+$\bar{c}^{\mathrm{grid}}$ & Reduced-cost estimate on grid & $kJ$ \\
+$\bar{c}^{\mathrm{U}}$ & Reduced cost excluding the fleet-dual term & $kJ$ \\
+$\bar{c}_r$ & Reduced cost of route $r$ & $kJ$ \\
+$\bar{c}_i$ & Accumulated reduced cost at $i$ & $kJ$ \\
+$c_r$ & Energy cost of route $r$ & $kJ$ \\
+$\boldsymbol{\Xi}_i$ & Pricing label at node $i$ & -- \\
+$\varphi_{ij}$ & Neighbor ranking score $\pi_j-c_{ij}(q_{\mathrm{mid}})$ & $kJ$ \\
+$\mathrm{dual}(\boldsymbol{\pi})$ & Dual function of RMP-LP & $kJ$ \\
+$Z_{\mathrm{RMP}}$ & RMP-LP objective value & $kJ$ \\
+$Z_{\mathrm{IP}}^*$ & Integer master optimum & $kJ$ \\
+$LB$ & Certified lower bound & $kJ$ \\
+$UB$ & Incumbent upper bound & $kJ$ \\
+$\mathrm{nd}$ & B\&B node label & -- \\
+$\mathrm{nd}_0$ & Root node label & -- \\
+\multicolumn{3}{@{}l}{\textbf{\textit{Algorithmic sets and parameters}}} \\
+$\Omega_\iota$ & Routes of the restricted RMP at $\iota$ & -- \\
+$\mathcal{Y}_{\mathrm{dual}}$ & Dual snapshots (endgame pool) & -- \\
+$\mathcal{N}_j^{\mathrm{stat}}$ & Static neighbors of node $j$ & -- \\
+$\mathcal{N}_j^{\mathrm{dyn}}$ & Dynamic ng-neighbors of node $j$ & -- \\
+$\mathcal{M}_i$ & ng memory bit-mask at node $i$ & -- \\
+$\Upsilon_{ij}$ & Waypoint sequence of arc $(i,j)$ & -- \\
+$\mathcal{X}$ & Contact points of the affine catalog & -- \\
+$\mathcal{H}$ & Affine under-approximators & -- \\
+$\ell_{\mathcal{X}}$ & Covering radius of contact set (mixed state units) & -- \\
+$\nu_{\max}$ & Maximum tangency depth & $W$ \\
+$\boldsymbol{\Theta}_{\varsigma}$ & Power gradient (tangency) of plane $\varsigma$ (mixed state units) & -- \\
+$P^{\mathrm{ic}}_{\varsigma}$ & Intercept of plane $\varsigma$ & $W$ \\
+$\nu_{\varsigma^*}$ & Tangency depth of plane $\varsigma^*$ & $W$ \\
+$P^{\mathrm{safe}}$ & Power margin of affine intercepts & $W$ \\
+$\Psi$ & Lipschitz constant of $P_{\mathrm{BEMT}}$ (mixed state units) & -- \\
+$M_{\mathrm{pen}}$ & Exact penalty coefficient & $kJ$ \\
+$\varepsilon^{\mathrm{mis}}$ & Mispricing energy threshold & $kJ$ \\
+$\beta^{(\iota)}$ & Smoothing weight at $\iota$ & -- \\
+$n_{\mathrm{ng}}$ & ng-neighborhood cardinality & -- \\
+$\mathcal{Q}^{\mathrm{coarse}}$, $\mathcal{Q}^{\mathrm{fine}}$ & Coarse/fine payload grids with $n_q^{\mathrm{coarse}}$ and $n_q^{\mathrm{fine}}$ levels & -- \\
+$\mathcal{J}$ & Open nodes of the B\&B queue & -- \\
+$\iota$ & Iteration index (superscript) & -- \\
+$\varsigma$ & Catalog plane index & -- \\
+$\boldsymbol{\varpi}$ & Certificate operating point & -- \\
+$\Gamma$ & Certified optimality gap & -- \\
+$\varrho_{\mathrm{pay}}$ & Full-to-empty arc energy ratio & -- \\
+$T_{\mathrm{bud}}$ & Solver time budget & $s$ \\
+$\bar{x}_{ij}$ & Aggregated arc flow (LP) & $[0,1]$ \\
+$\zeta_i$ & Elastic slack of constraint $i$ & $[0,1]$ \\
+$E_i$ & Label suffix energy at node $i$ (MINLP prefix energy is $E_{ik}$) & $kJ$ \\
+$n_q^{\mathrm{pay}}$ & Payload grid levels of the online oracle cost grid & -- \\
+$\tau_{\mathrm{LNS}}$ & Stage time budget of the post-search LNS engine & $\mathrm{s}$ \\
+\multicolumn{3}{@{}l}{\textbf{\textit{Auxiliary functions}}} \\
+$P_{\mathrm{BEMT}}$ & Total electrical power & $W$ \\
+$P_{\mathrm{ind}}$ & Induced power & $W$ \\
+$P_{\mathrm{prof}}$ & Profile-drag power & $W$ \\
+$P_{\mathrm{par}}$ & Parasite power & $W$ \\
+$P_{\mathrm{hover}}$ & Hover power at weight $W$ & $W$ \\
+$\Delta P_\perp$ & Vertical-branch power term & $W$ \\
+$\alpha(\xi)$ & Cubic Hermite blend & -- \\
+$\mathcal{E}_{\mathrm{kin}}$ & Transient kinetic-work functional (SI evaluation; reported in kJ) & $\mathrm{J/m}$ \\
+$\mathcal{E}(v_h, v_h', s)$ & Unit-distance energy integrand (SI evaluation; reported in kJ) & $\mathrm{J/m}$ \\
+$\check{P}$ & Pointwise lower envelope of the affine catalog & $W$ \\
+$\bar{c}^{\mathrm{F}}$ & Minimum reduced cost (Farley term) & $kJ$ \\
+$\mathbb{B}(r)$ & Closed horizontal disk of radius $r$ (applied with $r = d_{\mathrm{safe}}$) & $\mathrm{m}$ \\
+$\oplus$ & Minkowski sum of two sets & -- \\
+\end{longtable}
+}
+
+\clearpage
+
+\section{Numerical Parameters and Aerodynamic Calibration}\label{sec:appendix_param}
+\renewcommand{\theHtable}{B.\arabic{table}}
+
+Table~\ref{tab:appendix_param_calibration} provides the complete numerical parameter values, standard units, and literature calibration sources governing the Aero-GCS physical model.
+
+\begin{table}[H]
+\begin{minipage}{\textwidth}
+\centering
+\footnotesize
+\caption{Numerical parameters and aerodynamic calibration baseline}
+\label{tab:appendix_param_calibration}
+\renewcommand{\arraystretch}{0.98}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+Parameter & Description & Value & Calibration Source / Standard \\
+\midrule
+$\rho_{\mathrm{air}}$ & Ambient air density & $1.168\,\mathrm{kg/m^3}$ & Sea-level summer atmosphere (302.21 K derived from the reference density \citep{gong2023modelling}) \\
+$g$ & Gravitational acceleration & $9.81\,\mathrm{m/s^2}$ & Standard CODATA constant \\
+$n_r$ & Number of rotors & 4 & Quadrotor configuration \citep{gong2023modelling} \\
+$R$ & Rotor radius & $0.2610\,\mathrm{m}$ & Closed-form geometric radius for $S_r = 0.214\,\mathrm{m^2}$ \\
+$S_r$ & Single rotor disc area & $0.214\,\mathrm{m^2}$ & Calibrated quadrotor actuator disc \citep{gong2023modelling} \\
+$\sigma_b$ & Rotor blade geometric solidity ratio & 0.045 & Blade geometric solidity ratio \citep{gong2023modelling} \\
+$\delta$ & Profile drag coefficient & 0.011 & Rotor airfoil drag coefficient \citep{gong2023modelling} \\
+$C_T$ & Rotor thrust coefficient & 0.001195 & Nominal operating thrust coefficient \citep{gong2023modelling} \\
+$\Phi_{\mathrm{slip}}$ & Induced power slipstream factor & 0.11 & Slipstream loss factor ($1+\Phi_{\mathrm{slip}} = 1.11$) \citep{gong2023modelling} \\
+$v_0$ & Hover induced velocity & $6.325\,\mathrm{m/s}$ & $\sqrt{W_{\min}/(2\rho_{\mathrm{air}} S_r)}$ \citep{gong2023modelling} \\
+$\Phi_{\mathrm{bl}}$ & Hover profile-power coefficient & $1.4980\,\mathrm{W/N^{1.5}}$ & Closed-form BEMT synthesis \citep{gong2023modelling} \\
+$\Phi_{\mathrm{in}}$ & Hover induced-power coefficient & $0.7850\,\mathrm{W/N^{1.5}}$ & $(1+\Phi_{\mathrm{slip}})/\sqrt{2\rho_{\mathrm{air}} S_\Sigma}$ \\
+$\Phi_{\mathrm{par}}$ & Forward profile-power coefficient & $5.369 \times 10^{-3}$ & $\frac{3}{8}\sqrt{n_r}\delta \sigma_b\sqrt{\rho_{\mathrm{air}} S_r/C_T}$ \\
+$\Phi_{s3}$ & Vertical parasite coefficient & $0.4403\,\mathrm{kg/m}$ & Closed-form: $\frac{1}{4} n_r \rho_{\mathrm{air}} S_{\mathrm{FP}\perp}$ \\
+$S_{\mathrm{FP}\parallel}$ & Horizontal flat plate area & $0.009\,\mathrm{m^2}$ & Frontal fuselage drag area \citep{gong2023modelling} \\
+$S_{\mathrm{FP}\perp}$ & Vertical flat plate area & $0.377\,\mathrm{m^2}$ & Projected vertical drag area \citep{gong2023modelling} \\
+$W_{\min}$ & Empty-vehicle weight & $20.0\,\mathrm{N}$ & Nominal commercial empty weight \citep{gong2023modelling} \\
+$W_{\max}$ & Certified maximum takeoff weight & $30.0\,\mathrm{N}$ & Certified MTOW envelope ($W_{\min} + Q_{\max} g = 30.0\,\mathrm{N}$) \\
+$Q_{\max}$ & Certified maximum payload & $1.019\,\mathrm{kg}$ & Dynamic equilibrium: $(W_{\max} - W_{\min})/g$ \\
+$E_{\mathrm{usable}}$ & Battery energy capacity & $360.0\,\mathrm{kJ}$ & $100\,\mathrm{Wh}$ dual-pack at full rating, enforced as a hard per-route ceiling (no additional cutoff reserve is deducted) \\
+$v_h^{\max}$ & Maximum horizontal speed & $15.0\,\mathrm{m/s}$ & Flight envelope boundary \citep{gong2023modelling} \\
+$\mathcal{V}_z$ & Permissible vertical velocity domain & $[-3,-0.5] \cup \{0\} \cup [0.5,6]\,\mathrm{m/s}$ & Vortex-ring-state avoidance envelope \\
+$\bar{v}_{\mathrm{VRS}}$ & Half-width of the vortex-ring-state smoothing band & $0.5\,\mathrm{m/s}$ & Hermite smoothing half-width \\
+$\gamma_{\mathrm{climb}}$ & Maximum climb angle & $25.0^\circ$ & Airworthiness flight corridor limit \\
+$\gamma_{\mathrm{desc}}$ & Maximum descent angle & $20.0^\circ$ & Vortex ring state avoidance corridor \\
+$d_{\mathrm{safe}}$ & Horizontal building clearance & $1.0\,\mathrm{m}$ & Minkowski buffer envelope \\
+$z_{\mathrm{safe}}$ & Vertical roof clearance & $5.0\,\mathrm{m}$ & Parapet and rooftop structure buffer \\
+$\tau_i$ & Service dwell time at customer stop & $35$--$45\,\mathrm{s}$ & Operational assumption; service-hover energy modeling follows \citep{tamke2023speed} \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\clearpage
+
+\section{Detailed Solving Times and Component Gain Breakdown}\label{sec:appendix_runtimes}
+\renewcommand{\theHtable}{D.\arabic{table}}
+
+Table~\ref{tab:appendix_runtimes} provides the stage-by-stage wall-clock runtimes and corresponding channel objective gains across the nine benchmark instances.
+The computational results demonstrate that the decoupled architecture successfully breaks the trade-off between anytime certificate freshness and primal search depth: the decoupled fine-grid certifier finishes in an average of $70.0\,\mathrm{s}$ across all instances (requiring at most $177\,\mathrm{s}$ and as little as $21\,\mathrm{s}$), while the LNS refinement operates within predictable operational budgets ($250\,\mathrm{s}$, $500\,\mathrm{s}$, $1000\,\mathrm{s}$) to achieve monotonic primal energy reductions without affecting the valid lower-bound certificate.
+
+\begin{table}[H]
+\begin{minipage}{\textwidth}
+\centering
+\small
+\caption{Stage-by-stage computational runtimes and channel energy gains}
+\label{tab:appendix_runtimes}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Instance & Base Time [s] & LB Certifier Time [s] & UB Engine Time [s] & $\Delta\mathrm{LB}$ Gain [kJ] & $\Delta\mathrm{UB}$ Gain [kJ] \\
+\midrule
+Singapore 60 & 501 & 177 & 250 & +9.9 & 14.1 \\
+Shenzhen 60 & 501 & 107 & 250 & +36.3 & 16.8 \\
+Shanghai 60 & 500 & 139 & 250 & +26.9 & 0.0 \\
+Singapore 90 & 1002 & 27 & 501 & 0.0 & 16.7 \\
+Shenzhen 90 & 1001 & 38 & 500 & 0.0 & 10.8 \\
+Shanghai 90 & 1005 & 21 & 501 & 0.0 & 16.2 \\
+Singapore 120 & 2034 & 32 & 1001 & 0.0 & 29.3 \\
+Shenzhen 120 & 2005 & 48 & 1002 & 0.0 & 31.7 \\
+Shanghai 120 & 2014 & 41 & 1001 & 0.0 & 63.9 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\section{Compact Arc-Flow MILP Formulation}\label{sec:appendix_milp}
+\setcounter{equation}{0}\renewcommand{\theequation}{S5.\arabic{equation}}
+\renewcommand{\theHequation}{S5.\arabic{equation}}
+
+The compact benchmark model used in Section~5.2 of the main manuscript reads
+\begin{align}
+\min \quad & \sum_{(i,j)} z_{ij} \\
+\text{s.t.}\quad
+& \sum_{j \in \mathcal{N}_0} x_{ij} = 1 && \forall i \in \mathcal{N}, \\
+& \sum_{i \in \mathcal{N}_0} x_{ij} = 1 && \forall j \in \mathcal{N}, \\
+& K_{\min} \le \sum_{j \in \mathcal{N}_0} x_{0j} \le K, \\
+& w_j \le w_i - q_j + Q_{\max}(1 - x_{ij}), \; w_j \ge w_i - q_j - Q_{\max}(1 - x_{ij}) && \forall (i,j) \in \mathcal{A}, \\
+& w_j + q_j \le Q_{\max} + Q_{\max}(1 - x_{0j}) && \forall j \in \mathcal{N}, \\
+& v_{ij} \le Q_{\max}\,x_{ij}, \quad v_{ij} \le \bar{w}_{ij}, \quad v_{ij} \ge \bar{w}_{ij} - Q_{\max}(1 - x_{ij}) && \forall (i,j) \in \mathcal{A}, \\
+& \sum_l \lambda_{ij,l} = x_{ij}, \quad \sum_l g_l\,\lambda_{ij,l} = v_{ij} && \forall (i,j) \in \mathcal{A}, \\
+& z_{ij} = \sum_l \hat{c}_{ij}(g_l)\,\lambda_{ij,l} && \forall (i,j) \in \mathcal{A}, \\
+& e_j \ge e_i + z_{ij} - M_E(1-x_{ij}) && \forall (i,j) \in \mathcal{A}, \\
+& e_i + z_{i0} \le E_{\mathrm{usable}} && \forall i \in \mathcal{N}, \\
+& x_{ij} \in \{0,1\},\ \lambda_{ij,l} \ge 0,\ w_i \in [0, Q_{\max}],\ v_{ij} \ge 0,\ z_{ij} \ge 0,\ e_i \ge 0,
+\end{align}
+where $\mathcal{N}_0 = \mathcal{N} \cup \{0\}$ augments the customer set by the depot, $\mathcal{A}$ is the feasible arc set, $w_i$ is the service-after departure load (the two-sided coupling pins $w_i$ to the exact remaining suffix demand along chosen arcs; $w_j=w_i-q_j$ on a used arc $i\to j$, $j\in\mathcal{N}$), $\bar{w}_{ij}\in\{w_i,\ w_j+q_j\}$ is the pre-release payload carried on arc $(i,j)$ (customer and depot arcs, respectively; the return arc is empty), $g_l$ is the $l$-th payload grid level, and $z_{ij}$ is the exact piecewise-linear arc charge.
+The product $v_{ij}=x_{ij}\bar{w}_{ij}$ is linearized exactly by the three big-$Q_{\max}$ pinning rows above (the McCormick envelope of a binary--continuous product: with $x_{ij}=1$ they force $v_{ij}=\bar{w}_{ij}$, and with $x_{ij}=0$ they force $v_{ij}=0$), and the payload grid $\{g_l\}_l$ is embedded as an SOS2-ordered convex combination. All costs and battery data are read from the same online trajectory oracle cost model used by
+the branch-and-price engine; the arc charge $\hat c_{ij}(w)=c_{ij}(w)+e_j^{\mathrm{hov}}(w)$ is evaluated at the same pre-release payload $w$.
+
+\section{Literature Taxonomy and Comparison}
+
+Table~\ref{tab:lit_comparison} positions \textsc{Aero-GCS} within the UAV routing literature across the three streams reviewed in Section~2 of the main manuscript.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Taxonomy and comparison of representative UAV routing literature}
+\label{tab:lit_comparison}
+\renewcommand{\arraystretch}{1.2}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\textwidth}{@{}>{\centering\arraybackslash}m{2.4cm}>{\raggedright\arraybackslash}X>{\centering\arraybackslash}m{2.3cm}>{\centering\arraybackslash}m{2.0cm}>{\centering\arraybackslash}m{2.2cm}>{\centering\arraybackslash}m{2.3cm}@{}}
+\toprule
+\textbf{Research Stream} & \multicolumn{1}{c}{\textbf{Representative Studies}} & \textbf{Spatial Domain} & \textbf{Obstacle Modeling} & \textbf{Energy Mechanics} & \textbf{Solution Methodology} \\
+\midrule
+Planar Linear Routing & \citet{murray2015flying}; \citet{agatz2018optimization}; \citet{ferrandez2016truck}; \citet{sacramento2019adaptive} & 2D Planar & None & Linear Proxy & Heuristic / Exact \\
+\addlinespace[3pt]
+Payload-Dependent & \citet{dorling2017vehicle}; \citet{chiang2019impact} & 2D Planar & None & Linear payload scaling & Heuristic / Exact \\
+\addlinespace[3pt]
+Load-Dependent \& Energy-Aware Exact & \citet{cheng2020drone}; \citet{xia2023branch}; \citet{pei2024branch,pei2025branch} & 2D Network & None & Nonlinear / energy-aware & Exact \\
+\addlinespace[3pt]
+Aerodynamic Power Profiling & \citet{liu2017power}; \citet{stolaroff2018energy}; \citet{gong2023modelling} & Isolated UAV & N/A & Momentum-theory power models & Empirical \\
+\addlinespace[3pt]
+Continuous Sampling \& 3D Graphs & \citet{karaman2011sampling}; \citet{rienecker2023energy} & 3D Continuous & Octree / Meshes & Distance Proxy & Sampling \\
+\addlinespace[3pt]
+Safe Flight Corridor Trajectory & \citet{deits2015efficient}; \citet{liu2017planning}; \citet{gao2020teach} & 3D Continuous & Convex SFC & Flatness Proxy & Trajectory Opt. \\
+\addlinespace[3pt]
+Urban Airway Network Design & \citet{he2022route} & 3D Corridors & Tube Airways & Grade Proxy & Heuristic / Exact \\
+\midrule
+\textbf{Aero-GCS (This Study)} & \textbf{This study} & \textbf{3D Continuous} & \textbf{3D Prisms} & \textbf{Full BEMT} & \textbf{Exact} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\section{Full Proofs of the Supporting Theorems}
+
+\noindent\textit{Numbering note: un-prefixed theorem and equation numbers refer to the main manuscript; equations are numbered S5.x continuously within this supplement.}
+
+\noindent\textbf{Theorem S5.6 (Certified Affine Under-Approximation with Lipschitz Uniform Error Bound).} Let $\mathcal{D} = [0, v_h^{\max}] \times \mathcal{V}_z \times [W_{\min}, W_{\max}]$, and let $P_{\mathrm{BEMT}}$ extend to a continuously differentiable function on an open convex set containing $\operatorname{conv}(\mathcal{D})$ (in the implementation this extension is provided by the $C^1$ Hermite smoothing of the Hermite-smoothed vertical-branch equation of the main manuscript across the excluded VRS band), with bounded gradient norm $\Psi = \sup \|\nabla P_{\mathrm{BEMT}}\|_2$ on that set. Let $\mathcal{H} = \{(\boldsymbol{\Theta}_{\varsigma}, P^{\mathrm{ic}}_{\varsigma})\}_{\varsigma=1}^{|\mathcal{H}|}$ be a finite catalog of affine under-approximators with tangency slopes $\boldsymbol{\Theta}_{\varsigma} = \nabla P_{\mathrm{BEMT}}(\boldsymbol{\varpi}_{\varsigma})$ at contact points $\mathcal{X} = \{\boldsymbol{\varpi}_{\varsigma}\}_{\varsigma=1}^{|\mathcal{H}|}$ and intercepts calibrated as global sub-domain infima lowered by a safety clearance $P^{\mathrm{safe}} > 0$:
+\begin{equation}
+P^{\mathrm{ic}}_{\varsigma} \;=\; \inf_{\boldsymbol{\varpi} \in \mathcal{D}} \big[ P_{\mathrm{BEMT}}(\boldsymbol{\varpi}) - \boldsymbol{\Theta}_{\varsigma}^T \boldsymbol{\varpi} \big] \;-\; P^{\mathrm{safe}},
+\end{equation}
+and define $\check{P}(\boldsymbol{\varpi}) \triangleq \max_{\varsigma=1, \dots, |\mathcal{H}|} \left( \boldsymbol{\Theta}_{\varsigma}^T \boldsymbol{\varpi} + P^{\mathrm{ic}}_{\varsigma} \right)$, the covering radius $\ell_{\mathcal{X}} \triangleq \sup_{\boldsymbol{\varpi} \in \mathcal{D}} \min_{\varsigma} \|\boldsymbol{\varpi} - \boldsymbol{\varpi}_{\varsigma}\|_2$ (finite for any finite $\mathcal{X} \subset \mathcal{D}$), and the \emph{tangency-violation depth} of each catalog slope
+\begin{equation}
+\nu_{\varsigma^*} \;\triangleq\; \big[ P_{\mathrm{BEMT}}(\boldsymbol{\varpi}_{\varsigma}) - \boldsymbol{\Theta}_{\varsigma}^T \boldsymbol{\varpi}_{\varsigma} \big] - \inf_{\boldsymbol{\varpi} \in \mathcal{D}} \big[ P_{\mathrm{BEMT}}(\boldsymbol{\varpi}) - \boldsymbol{\Theta}_{\varsigma}^T \boldsymbol{\varpi} \big] \;\ge\; 0, \qquad \nu_{\max} \triangleq \max_{\varsigma} \nu_{\varsigma^*} .
+\end{equation}
+
+Then $\check{P}(\boldsymbol{\varpi})$ satisfies unconditional pointwise bounding ($\check{P}(\boldsymbol{\varpi}) \le P_{\mathrm{BEMT}}(\boldsymbol{\varpi}), \forall \boldsymbol{\varpi} \in \mathcal{D}$), and its global approximation error is bounded by:
+\begin{equation}\label{eq:lipschitz_error_bound}
+\sup_{\boldsymbol{\varpi} \in \mathcal{D}} \big| P_{\mathrm{BEMT}}(\boldsymbol{\varpi}) - \check{P}(\boldsymbol{\varpi}) \big| \le 2 \Psi \cdot \ell_{\mathcal{X}} + \nu_{\max} + P^{\mathrm{safe}} .
+\end{equation}
+
+The depths $\nu_{\varsigma^*}$ are computable at catalog construction (each is a certified infimum gap) and vanish in the convex case, so Eq.~\eqref{eq:lipschitz_error_bound} degrades gracefully to the classical tangent-covering bound.
+
+
+\begin{proof}[Proof sketch]
+By the infimum calibration of the intercepts, every catalog plane is bounded above by $P_{\mathrm{BEMT}}(\boldsymbol{\varpi}) - P^{\mathrm{safe}}$, and taking the pointwise maximum preserves the inequality; the uniform error bound follows by applying the Lipschitz constant $\Psi$ to the nearest contact point (at distance at most $\ell_{\mathcal{X}}$) twice, plus the tangency-violation depth $\nu_{\max}$ and the safety margin $P^{\mathrm{safe}}$. The complete derivation is provided later in this section.
+\end{proof}
+
+The implementation instantiates this catalog with $|\mathcal{H}| = 20$ certified planes: slopes are drawn from a frozen discrete tangency-direction catalog over the flight envelope, and each intercept is locked to a numerically certified sub-domain infimum (grid refinement, randomized sampling, and continuous local minimization) with a strictly positive anti-breakthrough margin; the catalog's pointwise under-estimation is verified over the declared domain by the enclosure self-test, and online planner queries apply the certified lower-bound canary with a $10^{-3}$ relative tolerance (candidates breaching it are rejected and fallback queries are flagged), as described in the main manuscript. No convexity of $P_{\mathrm{BEMT}}$ is assumed or needed for the pointwise bound -- $P_{\mathrm{BEMT}}$ is indeed non-convex in $v_h$ over the low-speed segment of $\mathcal{D}$ (the Glauert term is concave for $v_h \lesssim 4$--$5\,\mathrm{m/s}$), which is precisely why intercepts are calibrated as certified infima rather than taken from tangent contact values, and why the non-convexity surcharge $\nu_{\max}$ is carried explicitly in the Lipschitz bound above.
+\renewcommand{\theequation}{S5.\arabic{equation}}
+\renewcommand{\theHequation}{S5.\arabic{equation}}
+
+\begin{proof}[Proof of Theorem~1]
+Instantaneous translational kinetic energy is given by:
+\begin{equation}
+E_k(t) = \frac{1}{2} m \left( v_h(t)^2 + v_z(t)^2 \right) = \frac{1}{2} m (1 + [z']^2) v_h(t)^2.
+\end{equation}
+
+Differentiating with respect to time yields instantaneous kinetic power:
+\begin{equation}
+\frac{\mathrm{d}E_k}{\mathrm{d}t} = m (1 + [z']^2) v_h(t) \frac{\mathrm{d}v_h}{\mathrm{d}t}.
+\end{equation}
+
+Applying the spatial coordinate transformation $\mathrm{d}t = \mathrm{d}s / v_h(s)$, the specific kinetic energy per unit horizontal distance is:
+\begin{equation}
+\mathcal{E}_{\mathrm{kin}} \triangleq \frac{\mathrm{d}E_k}{\mathrm{d}s} = \frac{\mathrm{d}E_k}{\mathrm{d}t} \frac{\mathrm{d}t}{\mathrm{d}s} = \frac{1}{v_h(s)} \left( m (1 + [z']^2) v_h(t) \frac{\mathrm{d}v_h}{\mathrm{d}t} \right) = m (1 + [z']^2) \frac{\mathrm{d}v_h}{\mathrm{d}t}.
+\end{equation}
+
+Recognizing that $\mathrm{d}v_h/\mathrm{d}t = (\mathrm{d}v_h/\mathrm{d}s)(\mathrm{d}s/\mathrm{d}t) = v_h'(s) v_h(s)$, the integrand becomes:
+\begin{equation}
+\mathcal{E}_{\mathrm{kin}}(v_h, v_h') = m (1 + [z']^2) v_h(s) v_h'(s) \equiv \kappa \cdot v_h(s) v_h'(s),
+\end{equation}
+where $\kappa \triangleq m(1 + [z']^2)$ is constant along the constant-slope arc $(i,j)$ (no package drop occurs mid-arc, $\mathrm{d}m/\mathrm{d}s = 0$). Evaluating the terms of the Euler--Lagrange operator:
+\begin{align}
+\frac{\partial \mathcal{E}_{\mathrm{kin}}}{\partial v_h} &= \frac{\partial}{\partial v_h} \big( \kappa v_h v_h' \big) = \kappa v_h', \label{eq:el_term1} \\
+\frac{\partial \mathcal{E}_{\mathrm{kin}}}{\partial v_h'} &= \frac{\partial}{\partial v_h'} \big( \kappa v_h v_h' \big) = \kappa v_h, \label{eq:el_term2} \\
+\frac{\mathrm{d}}{\mathrm{d}s}\left( \frac{\partial \mathcal{E}_{\mathrm{kin}}}{\partial v_h'} \right) &= \frac{\mathrm{d}}{\mathrm{d}s} \big( \kappa v_h(s) \big) = \kappa \frac{\mathrm{d}v_h}{\mathrm{d}s} = \kappa v_h'. \label{eq:el_term3}
+\end{align}
+Substituting Eqs.~\eqref{eq:el_term1} and~\eqref{eq:el_term3} into the Euler--Lagrange operator yields:
+\begin{equation}
+\frac{\partial \mathcal{E}_{\mathrm{kin}}}{\partial v_h} - \frac{\mathrm{d}}{\mathrm{d}s}\left( \frac{\partial \mathcal{E}_{\mathrm{kin}}}{\partial v_h'} \right) = \kappa v_h' - \kappa v_h' \equiv 0.
+\end{equation}
+
+Furthermore, integrating the total kinetic density across the arc yields:
+\begin{equation}
+\int_0^{L_{ij}} \mathcal{E}_{\mathrm{kin}} \, \mathrm{d}s = \int_0^{L_{ij}} \kappa v_h \frac{\mathrm{d}v_h}{\mathrm{d}s} \, \mathrm{d}s = \frac{1}{2} \kappa v_{\mathrm{end}}^2 - \frac{1}{2} \kappa v_{\mathrm{start}}^2.
+\end{equation}
+
+Because the UAV arrives at and departs from hover conditions ($v_{\mathrm{start}} = v_{\mathrm{end}} = 0$) during customer vertiport deliveries, the boundary terms cancel completely across every complete sortie. Hence, cruise speed planning rigorously decouples into pointwise algebraic minimization of specific energy.
+\end{proof}
+
+\begin{proof}[Proof of Theorem S5.6]
+For pointwise lower bounding, for every catalog slope $\varsigma \in \{1, \dots, |\mathcal{H}|\}$ and every operating condition $\boldsymbol{\varpi} \in \mathcal{D}$, the intercept calibration gives:
+\begin{equation}
+\boldsymbol{\Theta}_{\varsigma}^T \boldsymbol{\varpi} + P^{\mathrm{ic}}_{\varsigma} \;\le\; \boldsymbol{\Theta}_{\varsigma}^T \boldsymbol{\varpi} + \big[ P_{\mathrm{BEMT}}(\boldsymbol{\varpi}) - \boldsymbol{\Theta}_{\varsigma}^T \boldsymbol{\varpi} \big] - P^{\mathrm{safe}} \;=\; P_{\mathrm{BEMT}}(\boldsymbol{\varpi}) - P^{\mathrm{safe}} \;\le\; P_{\mathrm{BEMT}}(\boldsymbol{\varpi}),
+\end{equation}
+directly by the definition of the infimum; no convexity of $P_{\mathrm{BEMT}}$ on $\mathcal{D}$ is required. Taking the pointwise maximum over all catalog slopes preserves the inequality: $\check{P}(\boldsymbol{\varpi}) \le P_{\mathrm{BEMT}}(\boldsymbol{\varpi})$.
+
+To establish the uniform error bound, for any operating condition $\boldsymbol{\varpi} \in \mathcal{D}$, let $\boldsymbol{\varpi}_{\varsigma^*}$ denote the closest contact point satisfying $\|\boldsymbol{\varpi} - \boldsymbol{\varpi}_{\varsigma^*}\|_2 \le \ell_{\mathcal{X}}$. By the definition of $\nu_{\varsigma^*}$, the infimum in the calibration of $P^{\mathrm{ic}}_{\varsigma^*}$ equals the tangent contact residual minus $\nu_{\varsigma^*}$, so:
+\begin{equation}
+\check{P}(\boldsymbol{\varpi}) \ge \boldsymbol{\Theta}_{\varsigma^*}^T \boldsymbol{\varpi} + P^{\mathrm{ic}}_{\varsigma^*} = \boldsymbol{\Theta}_{\varsigma^*}^T \boldsymbol{\varpi} + P_{\mathrm{BEMT}}(\boldsymbol{\varpi}_{\varsigma^*}) - \boldsymbol{\Theta}_{\varsigma^*}^T \boldsymbol{\varpi}_{\varsigma^*} - \nu_{\varsigma^*} - P^{\mathrm{safe}} .
+\end{equation}
+Bounding the approximation gap:
+\begin{align}
+P_{\mathrm{BEMT}}(\boldsymbol{\varpi}) - \check{P}(\boldsymbol{\varpi}) &\le \big[ P_{\mathrm{BEMT}}(\boldsymbol{\varpi}) - \boldsymbol{\Theta}_{\varsigma^*}^T \boldsymbol{\varpi} \big] - \big[ P_{\mathrm{BEMT}}(\boldsymbol{\varpi}_{\varsigma^*}) - \boldsymbol{\Theta}_{\varsigma^*}^T \boldsymbol{\varpi}_{\varsigma^*} \big] + \nu_{\varsigma^*} + P^{\mathrm{safe}} \nonumber \\
+&\le \big| P_{\mathrm{BEMT}}(\boldsymbol{\varpi}) - P_{\mathrm{BEMT}}(\boldsymbol{\varpi}_{\varsigma^*}) \big| + \|\boldsymbol{\Theta}_{\varsigma^*}\|_2 \, \|\boldsymbol{\varpi} - \boldsymbol{\varpi}_{\varsigma^*}\|_2 + \nu_{\varsigma^*} + P^{\mathrm{safe}}.
+\end{align}
+Applying the mean value theorem with the Lipschitz constant $\Psi$ on the convex extension domain to the first term, $\|\boldsymbol{\Theta}_{\varsigma^*}\|_2 = \|\nabla P_{\mathrm{BEMT}}(\boldsymbol{\varpi}_{\varsigma^*})\|_2 \le \Psi$ to the slope norm, and the covering radius to the distance:
+\begin{equation}
+P_{\mathrm{BEMT}}(\boldsymbol{\varpi}) - \check{P}(\boldsymbol{\varpi}) \le \Psi \ell_{\mathcal{X}} + \Psi \ell_{\mathcal{X}} + \nu_{\max} + P^{\mathrm{safe}} = 2 \Psi \ell_{\mathcal{X}} + \nu_{\max} + P^{\mathrm{safe}}.
+\end{equation}
+
+This establishes the stated uniform bound.
+\end{proof}
+
+\clearpage
+
+
+\section{Additional Validation Exhibits}
+
+\noindent Table~S5.5 reports the small-scale exact cross-validation under the online trajectory-planner model; the independent exact verification is reported in Table~2 of the main manuscript.
+
+\begin{table}[H]
+\begin{minipage}{\textwidth}
+\centering
+\small
+\caption{Small-scale exact cross-validation on 10-customer counterparts (at most two UAVs; online planner 21-anchor cost grid)}
+\label{tab:gurobi_small}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+\multirow{2}{*}{Instance} & \multicolumn{2}{c}{Gurobi 12.0 (exact)} & \multicolumn{3}{c}{Aero-GCS (B\&P)} & \multirow{2}{*}{Optimum vs.\ UB} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+ & optimum [kJ] & wall [s] & UB [kJ] & cert.~LB [kJ] & cert.~gap &  \\
+\midrule
+Singapore 10 & 237.580 & 2.8 & 237.580 & 237.534 & 0.02\% & $=$ UB \\
+Shenzhen 10 & 257.319 & 1.0 & 257.319 & 257.239 & 0.03\% & $=$ UB \\
+Shanghai 10 & 294.677 & 17.9 & 294.677 & 294.625 & 0.02\% & $=$ UB \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+
+
+\section{Complete Model Notation}
+
+Table~\ref{tab:notation} lists the sets, indices, parameters, and decision variables used in the main manuscript. Boldface denotes the vector of indexed quantities.
+
+{\footnotesize
+\begin{longtable}{@{}p{0.14\textwidth} p{0.64\textwidth} p{0.16\textwidth}@{}}
+\caption{Model notation. Boldface denotes the vector of indexed quantities.}\label{tab:notation}\\
+\toprule
+Symbol & Description & Unit \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{continued} \\
+\toprule
+Symbol & Description & Unit \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{continued on next page} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{3}{@{}l}{\textbf{\textit{Sets}}} \\
+$\mathcal{N}_0$ & All operational nodes (depot incl.) & -- \\
+$\mathcal{N}$ & Customer delivery locations & -- \\
+$\mathcal{A}$ & Directed flight arcs & -- \\
+$\mathcal{K}$ & Homogeneous UAVs in the fleet & -- \\
+$\mathcal{O}$ & 3D polygonal building obstacles & -- \\
+$\mathcal{O}_{ij}$ & Obstacles blocking arc $(i,j)$ & -- \\
+$\mathcal{O}_b^{\mathrm{fp}}$ & Footprint polygon of obstacle $b$ (boundary points) & -- \\
+$\mathcal{D}$ & Operating-point domain of $P_{\mathrm{BEMT}}$ & -- \\
+$\mathcal{V}_z$, $\mathcal{V}_z^{\mathrm{climb}}$, $\mathcal{V}_z^{\mathrm{desc}}$ & Admissible vertical speed set and its climb/descent split & -- \\
+$\mathcal{F}_{ij}$ & Admissible 3D profiles on $(i,j)$ & -- \\
+$\Omega$ & Payload-feasible candidate routes & -- \\
+$\Omega_E$ & Energy-feasible candidate routes & -- \\
+\multicolumn{3}{@{}l}{\textbf{\textit{Indices}}} \\
+$i$, $j$ & Departure and arrival node indices & -- \\
+$k$ & UAV index in fleet $\mathcal{K}$ & -- \\
+$b$ & Building (obstacle) index & -- \\
+$r$ & Route index & -- \\
+$p$ & Waypoint index & -- \\
+$\phi$ & Constant-slope phase index & -- \\
+\multicolumn{3}{@{}l}{\textbf{\textit{Parameters}}} \\
+$v_h^{\max}$ & Maximum horizontal airspeed & $\mathrm{m/s}$ \\
+$W_{\min}$ & Empty-vehicle weight & $N$ \\
+$W_{\max}$ & Certified maximum takeoff weight & $N$ \\
+$Q_{\max}$ & Certified maximum payload & $kg$ \\
+$E_{\mathrm{usable}}$ & Usable battery energy & $kJ$ \\
+$\gamma_{\mathrm{climb}}$ & Maximum climb angle & $\mathrm{deg}$ \\
+$\gamma_{\mathrm{desc}}$ & Maximum descent angle & $\mathrm{deg}$ \\
+$d_{\mathrm{safe}}$ & Horizontal building clearance & $\mathrm{m}$ \\
+$z_{\mathrm{safe}}$ & Vertical roof clearance & $\mathrm{m}$ \\
+$z_b$ & Height of obstacle $b$ & $\mathrm{m}$ \\
+$\tilde{z}_{ij}$ & Required overtop ceiling of arc $(i,j)$ & $\mathrm{m}$ \\
+$\mathbf{p}_i$ & 2D coordinates of node $i$ & $\mathrm{m}$ \\
+$L_{ij}$ & Horizontal ground-track length of arc $(i,j)$ & $\mathrm{m}$ \\
+$d_{ij}$ & Straight-line horizontal distance between $i$ and $j$ & $\mathrm{m}$ \\
+$\boldsymbol{\ell}_{ij}(s)$ & Horizontal position (2D point) at arc length $s$ & $\mathrm{m}$ \\
+$z_i$ & Altitude of node $i$ & $\mathrm{m}$ \\
+$s$ & Arc-length coordinate & $\mathrm{m}$ \\
+$\mathbf{p}_{ij}(s)$ & 3D trajectory of arc $(i,j)$ & $\mathrm{m}$ \\
+$n_w$ & Number of waypoint segments & -- \\
+$n$ & Number of customers & -- \\
+$K$ & Fleet size & -- \\
+$a_{ir}$ & Coverage incidence of route $r$ at customer $i$ & $\{0,1\}$ \\
+$q_i$ & Payload demand of customer $i$ & $kg$ \\
+$\tau_i$ & Dwell time at customer $i$ & $s$ \\
+$t$ & Travel time along arc $(i,j)$ & $\mathrm{s}$ \\
+$M_E$ & Big-M of energy propagation & $kJ$ \\
+$c_{ij}(w)$ & Arc flight energy at payload $w$ & $kJ$ \\
+$e_j^{\mathrm{hov}}(w)$ & Hover service energy at node $j$ & $kJ$ \\
+$\hat{c}_{ij}(w)$ & Arc cost including arrival hover ($c_{ij}+e_j^{\mathrm{hov}}$) & $kJ$ \\
+\multicolumn{3}{@{}l}{\textbf{\textit{Variables}}} \\
+$x_{ijk}$ & Binary arc-routing variable & $\{0,1\}$ \\
+$\lambda_r$ & Route selection variable & $[0,1]$ \\
+$w_{ik}$ & Carried payload, UAV $k$ at $i$ & $kg$ \\
+$E_{ik}$ & Battery consumption, UAV $k$ & $kJ$ \\
+$g_i$ & Label: backward suffix load at node $i$ & $kg$ \\
+$m$ & Total gross vehicle mass & $kg$ \\
+$w$ & Payload mass carried & $kg$ \\
+$W$ & Total vehicle weight & $N$ \\
+$v_h$ & Horizontal airspeed & $\mathrm{m/s}$ \\
+$v_z$ & Vertical speed & $\mathrm{m/s}$ \\
+$v_h^*$ & Energy-optimal airspeed & $\mathrm{m/s}$ \\
+$\chi$ & Normalized forward speed squared $v_h^2/(2v_0^2)$ & -- \\
+$\xi$ & Normalized vertical speed & -- \\
+$\kappa$ & Effective kinetic mass factor & $kg$ \\
+\end{longtable}
+
+\vspace{4pt}
+\noindent\footnotesize Additional symbols used in the main text and above: $K_{\min}$, the minimum-fleet-cardinality valid cut, $K_{\min} = \lceil \sum_{i \in \mathcal{N}} q_i / Q_{\max} \rceil$; $S_{\Sigma}$, the total rotor disc area entering the induced-power coefficient $\Phi_{\mathrm{in}}$; $q_{\mathrm{mid}}$, the mid-level payload grid point ($\approx 0.51\,\mathrm{kg}$); $E^{\mathrm{ret}}_{0k}$, the cumulative energy of UAV $k$ upon the return leg from customer $i$ to the depot.
+}
+
+
+\section{Energy Channel Decomposition (60-Node Instances)}
+
+Table~\ref{tab:lambda_channels} decomposes the energy channels of the planar and 3D arms; see Section 5.7.2 of the main manuscript for interpretation.
+
+\begin{table}[H]
+\begin{minipage}{\textwidth}
+\centering
+\small
+\caption{Energy channel decomposition of the 2D-planned execution ($\Lambda_2$) versus the 3D-optimized plans ($\Lambda_3$) on the 60-node instances}
+\label{tab:lambda_channels}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+\multirow{2}{*}{Instance} & Hover \% & Direct \% & Overtop \% & Bypass \% & Total kJ \\
+ & ($\Lambda_2$/$\Lambda_3$) & ($\Lambda_2$/$\Lambda_3$) & ($\Lambda_2$/$\Lambda_3$) & ($\Lambda_2$/$\Lambda_3$) & ($\Lambda_2$/$\Lambda_3$) \\
+\midrule
+Singapore 60 & 46.8/64.5 & 8.2/14.5 & 87.6/65.8 & 4.2/19.7 & 1442.8/1049.1 \\
+Shenzhen 60 & 43.0/59.2 & 2.5/3.8 & 91.1/76.6 & 6.4/19.5 & 1585.5/1154.9 \\
+Shanghai 60 & 36.4/58.6 & 2.3/8.7 & 93.7/80.2 & 4.0/11.1 & 1864.1/1161.2 \\
+\bottomrule
+\end{tabular}
+
+\noindent\vspace{2pt}
+\begin{minipage}{\textwidth}
+\footnotesize Note: Hover is the share of total mission energy; direct, overtop, and bypass are shares of pure flight energy (hover excluded). Both arms use identical pre-release hover accounting and release timing. The $\Lambda_2$ columns are obtained from an independent re-solve of the planar dispatch using the online planar oracle under the identical protocol (seed 42, matched budget, identical post-processing) followed by replay through the online 3D oracle; $\Lambda_3$ is the certified Aero-GCS solution. Totals are fleet mission energies in kJ.
+\end{minipage}
+\end{minipage}
+\end{table}
+
+
+\section{Full-Scale Performance, Post-Processing Validation, and Certificate Exhibits}
+
+Figures~\ref{fig:gap_bands} and \ref{fig:certificate_quality} visualize the full-scale certified-performance campaign and the anytime certificate behaviour underlying Sections 5.5--5.6 of the main manuscript.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{F5_gap_bands.png}
+\caption{Certified optimality gap reduction across the nine benchmark instances (SG/SZ/SH = Singapore Marina Bay, Shenzhen Futian, Shanghai Lujiazui; $N$ = customer nodes). In each panel, the certified upper bound (red) and certified lower bound (blue) delimit the remaining optimality gap (yellow band) for the base solver, after adding the fine-grid dual re-pricing component (+RP), and for the full framework; values in kJ, badge = certified gap. The full framework tightens the mean certified gap from 8.27\% to 6.39\% (1.88 percentage points) with zero degradations; these post-processing components validate the decoupled architecture rather than the primary model/cut ablation axes.}
+\label{fig:gap_bands}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{F4_certificate_quality.png}
+\caption{Certificate quality across the nine benchmark cells. (a) Certified gap before (Base) and after (Full) the decoupled post-processing components; annotations report the gap reduction in percentage points. (b) Lower-bound gain $\Delta\mathrm{LB}$ and upper-bound gain $\Delta\mathrm{UB}$ per cell in kJ, isolating the re-pricing and primal-refinement contributions.}
+\label{fig:certificate_quality}
+\end{figure}
+
+\section{City Vertical Profiles}
+
+Table~\ref{tab:city_vertical_profiles} reports the city vertical profile statistics referenced in Section 5.7.2 of the main manuscript.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{City vertical profile (all scales)}
+\label{tab:city_vertical_profiles}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}cccccc@{}}
+\toprule
+Instance & Depot [m] & Cust.\ alt.\ [m] & Bldg.\ height [m] & Spec.\ climb [$\mathrm{kg}\cdot\mathrm{m/kg}$] & Equiv.\ waste [m] \\
+\midrule
+Singapore 60 & 10 & 50/285 & 77/283 & 177.1 & 73 \\
+Singapore 90 & 10 & 43/285 & 77/283 & 148.9 & 252 \\
+Singapore 120 & 10 & 39/285 & 77/283 & 189.4 & 33 \\
+Shenzhen 60 & 10 & 77/604 & 220/599 & 269.9 & 192 \\
+Shenzhen 90 & 10 & 61/604 & 220/599 & 326.7 & 106 \\
+Shenzhen 120 & 10 & 52/604 & 220/599 & 352.8 & 157 \\
+Shanghai 60 & 10 & 131/637 & 105/632 & 449.7 & 154 \\
+Shanghai 90 & 10 & 106/637 & 105/632 & 481.2 & 115 \\
+Shanghai 120 & 10 & 102/637 & 105/632 & 197.9 & 354 \\
+\bottomrule
+\end{tabular*}
+\vspace{2pt}
+\begin{minipage}{\textwidth}
+\footnotesize Note: customer altitudes are the per-instance mean/max over customers; building heights refer to the city building population (sampled identically at every scale); specific climb work is the matched sortie's ascending-ideal climb work per kg of sortie payload, and the equivalent full-load waste is the planar sortie's climb-work excess over that ideal, in metres of full-load climbing: waste $=$ spec.\ climb work $\times(\eta_{\mathrm{2D}}-1)$, with $\eta_{\mathrm{2D}}$ the planar excess ratio of the matched-pair table in the main manuscript.
+\end{minipage}
+\end{table}
+
+
+\section{Revised Dominance, Rounding, and Trajectory-Guarantee Results}\label{sec:s5_dominance_rounding}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+
+This section collects the proofs supporting the revised backward suffix-load pricing
+recursion (Section~4.4.1 of the main text) and the guarantee-scope statement
+(Section~3.6 of the main text). Throughout, a label at node $i$ represents a partial
+suffix $i\to\dots\to0$; $g_i$ is the suffix load (the demand of all customers in the
+suffix including $i$, equivalently the pre-release payload on the arc entering $i$), and
+$E_i$ is the accumulated suffix energy (all arcs from $i$ onward including the return arc
+and downstream pre-release hovers, excluding the arc entering $i$ and the hover at $i$).
+
+\begin{lemma}[Validity of backward suffix-load dominance]\label{lem:s5_dominance}
+Let $\Xi_i^{(1)}=(\bar c_i^{(1)},\mathcal M_i^{(1)},g_i^{(1)},E_i^{(1)})$ and
+$\Xi_i^{(2)}=(\bar c_i^{(2)},\mathcal M_i^{(2)},g_i^{(2)},E_i^{(2)})$ be labels at the
+same node $i$ satisfying
+$\bar c_i^{(1)}\le\bar c_i^{(2)}$,
+$\mathcal M_i^{(1)}\subseteq\mathcal M_i^{(2)}$,
+$g_i^{(1)}\le g_i^{(2)}$, and
+$E_i^{(1)}\le E_i^{(2)}$.
+Then for every feasible prefix completion $P$ prependable to label~2 (including the empty
+prefix, i.e.\ closing $0\to i$), the same prefix is prependable to label~1, and the
+resulting completion has no larger total reduced cost, no larger total energy and no
+larger total load.
+\end{lemma}
+\begin{proof}
+Let $\Delta=g_i^{(2)}-g_i^{(1)}\ge0$. On every arc of the prefix $P$, and on the
+connecting arc to $i$, the payload carried under label~1 is $\Delta$ smaller than under
+label~2 (extension adds the same predecessor demands to both suffix loads). Since flight
+energy and pre-release hover energy are nondecreasing in payload, the prefix energy
+contribution satisfies $F_P(g_i^{(1)})\le F_P(g_i^{(2)})$. Hence the total load under
+label~1 is at most that under label~2, so it remains $\le Q_{\max}$, and for the same
+reason every arc energy is no larger. Adding $\bar c_i^{(1)}\le\bar c_i^{(2)}$ (and
+$E_i^{(1)}\le E_i^{(2)}$) yields the claimed reduced-cost and energy inequalities; in
+particular if the completion from label~2 is battery-feasible, so is that from label~1.
+Memory feasibility follows by monotonicity of the $ng$ transition: from
+$\mathcal M_i^{(1)}\subseteq\mathcal M_i^{(2)}$ it follows inductively at every
+prepended node $h$ that
+$(\mathcal M^{(1)}\cap\mathcal N_h^{\mathrm{ng}})\cup\{h\}\subseteq
+ (\mathcal M^{(2)}\cap\mathcal N_h^{\mathrm{ng}})\cup\{h\}$, so every $ng$-feasible
+prefix of label~2 is $ng$-feasible for label~1. For the full visited set, the same
+inclusion preserves elementarity.
+\end{proof}
+
+\begin{lemma}[Energy-pruning validity]\label{lem:s5_energy_prune}
+Suppose the arc and hover energies used in the relaxation are nonnegative and
+nondecreasing in payload, and the relaxed grid energy $E^{f}$ of every route satisfies
+$E^{f}\le E^{\mathrm{true}}$. Then pruning labels with $E_i^{f}>E_{\mathrm{usable}}$
+and closing only when $E_r^{f}\le E_{\mathrm{usable}}$ never discards a route whose true
+energy satisfies $E_r^{\mathrm{true}}\le E_{\mathrm{usable}}$.
+\end{lemma}
+\begin{proof}
+Along any backward extension, $E_h^{f}=E_i^{f}+c_{hi}(g_i)+e_i^{\mathrm{hov}}(g_i)\ge E_i^{f}$,
+so the pruned region is absorbing. If a route has $E^{\mathrm{true}}\le E_{\mathrm{usable}}$,
+its relaxed energy satisfies $E^{f}\le E^{\mathrm{true}}\le E_{\mathrm{usable}}$ on every
+prefix and at closing; thus no label or closure of that route is pruned. Conversely the
+closure gate rejects routes whose relaxed energy exceeds the cap; since $E^{f}\le E^{\mathrm{true}}$,
+this rejected set is a subset of the truly infeasible routes, so the relaxed gate can also
+admit routes that are infeasible under the exact cost---these are removed by the exact
+oracle gate before entering the column pool.
+\end{proof}
+
+\begin{lemma}[Floor quantization and floor-anchor lower bound]\label{lem:s5_rounding}
+Let the 21-anchor lower-bound grid from the online oracle be nondecreasing in payload on
+every arc, let each anchor value be an admissible under-estimator of the true arc charge at
+that anchor load, and let fine-grid lower-bound arc costs be obtained by \emph{floor-anchor}
+evaluation (the value at the largest anchor not exceeding the fine-grid load). For a route
+with true suffix loads $g_t$ and grid loads $\hat g_t$ obtained by accumulating floored
+demands $(\lfloor q_j/\delta\rfloor)$, we have $\hat g_t\le g_t$, and therefore
+$\hat c_{ij}(\hat g_t)\le c_{ij}(g_t)$ and $\hat e_j^{\mathrm{hov}}(\hat g_t)\le
+e_j^{\mathrm{hov}}(g_t)$ for every arc and every hover step.
+\end{lemma}
+\begin{proof}
+For nonnegative demands, $\lfloor a\rfloor+\lfloor b\rfloor\le\lfloor a+b\rfloor$; by
+induction the floored suffix sum never exceeds the true suffix sum. Floor-anchor evaluation
+uses the value at a load no greater than the grid load; by monotonicity of the true arc and
+hover energies and admissibility of every anchor value, that value is at most the true cost
+at the grid load and hence at the true route load. Hence the reduced cost of every route in
+the fine-grid walk space is at most its exact reduced cost.
+\end{proof}
+
+\begin{proposition}[$ng$-walk superset and Farley legality]\label{prop:s5_mu}
+Let $\Omega_E$ be the set of elementary energy-feasible routes and let $\mathcal W$ be the
+walk space of the backward fine-grid DP (with any memory neighborhood and energy gate).
+Then $\Omega_E\subseteq\mathcal W$, and the certified value $\hat\mu$ computed by the DP
+satisfies
+\[
+\hat\mu\;\le\;\min_{r\in\Omega_E}\Big(c_r-\sum_{i\in\mathcal N}a_{ir}\pi_i-\Sigma\Big).
+\]
+Consequently the Farley bound $Z_{\mathrm{RMP}}+K\min(0,\hat\mu)$ is a valid lower bound
+for the declared planner-class routing model and, when the planner-class arc costs are
+replaced by the path-independent affine lower bound, for the unrestricted continuous-trajectory model.  In the latter case, any continuous-trajectory dispatch induces an elementary
+set partition whose affine-table route costs are at most its true flight energies, so the
+affine-model integer optimum lower-bounds the unrestricted continuous-trajectory optimum
+and the same weak-duality chain applies to it.
+\end{proposition}
+\begin{proof}
+Every elementary route never repeats a customer, so its ng memory transition never blocks
+an extension and it is a walk in $\mathcal W$; same-level zero-step transitions are closed
+at each load level by the $Z+1$ sweep iteration (Section~S5.12; $Z$ zero-step customers), so
+no elementary chain is lost; the energy gate cannot delete a feasible route by
+Lemma~\ref{lem:s5_energy_prune}. By Lemma~\ref{lem:s5_rounding} every relaxed arc
+and hover cost is at most the planner-class cost at the same route load, and every
+continuation of a dominated label is preserved by Lemma~\ref{lem:s5_dominance}; hence the
+minimum over the relaxed walk space is no larger than the minimum over $\Omega_E$. The
+Farley formula is the Lagrangian bound of the RMP with the exact minimum reduced cost
+replaced by a conservative under-estimator~\citep{farley1990}; weak duality gives
+$LB\le Z_{\mathrm{IP}}^*$.
+\end{proof}
+
+\begin{lemma}[Online oracle monotonicity and lazy-tightening admissibility]\label{lem:s5_lazy}
+Assume that on every candidate path/profile the BEMT arc charge is nondecreasing in
+payload, so the planner's minimum charge $c_{ij}^{\mathcal P}(w)$ and the folded charge
+$\hat c_{ij}^{\mathcal P}(w)$ are nondecreasing. Let the 21 anchor values $L^{k}_{ij}$ satisfy
+$L^{k}_{ij}\le \hat c_{ij}^{\mathcal P}(q_k)$ and $L^{k}_{ij}\le L^{k+1}_{ij}$ for all
+anchors $q_k$. Floor-anchor evaluation at any load $\hat q$ uses the largest anchor
+$q_{k(\hat q)}\le\hat q$, hence $L^{k(\hat q)}_{ij}\le \hat c_{ij}^{\mathcal P}(q_{k(\hat q)})
+\le \hat c_{ij}^{\mathcal P}(\hat q)$. If an exact online query at $\hat q$ updates
+$L^{k}_{ij}\leftarrow\max(L^{k}_{ij},\hat c_{ij}^{\mathcal P}(\hat q))$ for all anchors
+$q_k\ge\hat q$, monotonicity gives $\hat c_{ij}^{\mathcal P}(q_k)\ge\hat c_{ij}^{\mathcal P}(\hat q)$,
+so admissibility is preserved; exact row refinement computes anchor values directly and is
+likewise admissible. Consequently any sequence of lazy updates preserves the floor-anchor
+lower bound, and every Farley/DP bound computed from the lower-bound channel remains valid.
+Each refined row needs at most 21 exact anchor queries; in addition, exact queries at
+realized loads are memoized and may occur during column evaluation, so the $21|\mathcal{A}|$
+count bounds the anchor-refinement phase rather than the total query count of a lazy run.
+\end{lemma}
+\begin{proof}
+The minimum of nondecreasing functions is nondecreasing, and the pre-release hover term is
+strictly increasing in $W(w)$. The floor-anchor inequality is the definition of the anchor
+admissibility invariant; taking a maximum with an exact sample whose load is no larger than
+the anchor load cannot exceed the true cost at that anchor by monotonicity. Combining with
+Lemma~\ref{lem:s5_rounding} and Proposition~\ref{prop:s5_mu} yields the claimed bound
+validity and the finite query count.
+\end{proof}
+
+\begin{proposition}[T-2 two-slope physical realization]\label{prop:s5_t2}
+Let a convexified LP piece on interval $I$ have constant slope $\bar r\in(r_1,r_2)$ between
+two consecutive feasible convex-envelope breakpoints $r_1<r_2$ (both in the feasible slope
+set $R$). Split $I$ into a first sub-piece of length $\alpha|I|$ with slope $r_2$ and a second
+of length $(1-\alpha)|I|$ with slope $r_1$, where $\alpha=(\bar r-r_1)/(r_2-r_1)$. The
+resulting piecewise-linear profile has the same endpoint heights as the LP chord, lies at or
+above the chord everywhere, satisfies the clearance lower bound $z(s)\ge h(s)$, and has energy
+equal to the LP chord energy up to the convex-envelope approximation tolerance.
+\end{proposition}
+\begin{proof}
+On the first sub-piece the height difference from the chord is $(r_2-\bar r)u\ge0$; on the
+second it decreases linearly from $(r_2-\bar r)\alpha|I|$ to zero, hence remains nonnegative.
+Because the LP chord lies above $h(s)$ and $\psi^{**}$ is affine on $[r_1,r_2]$, the integral
+of $\psi$ over the two sub-pieces equals the integral of $\psi^{**}$ over the chord up to the
+envelope's numerical tolerance; endpoint vertical maneuvers are monotone and above the roof
+surface. Concatenating pieces and applying the same construction preserves endpoints and
+clearance globally. This is the construction implemented by
+the online planner's height-profile realization routine.
+\end{proof}
+
+\paragraph{Independent small-instance verification.}
+Under the online trajectory-oracle model, independent Held--Karp subset DPs that query the
+oracle directly at the realized suffix load (sharing no pricing, dominance, quantization or
+cost-table code with the engine) give exact optima $237.575$, $257.313$ and
+$294.674\,\mathrm{kJ}$ for SG/SZ/SH on the three 10-customer instances; the lazy engine's
+certified intervals $[232.091,237.575]$, $[251.283,257.313]$ and
+$[286.370,294.759]\,\mathrm{kJ}$ bracket them with gaps $2.308\%$, $2.343\%$ and
+$2.846\%$, and the far-end upper bound equals the independent exact optimum for SG/SZ and
+is within $0.03\%$ for SH.
+On 12 random synthetic instances, enabling/disabling Pareto dominance changed the pricing
+value by at most $3.6\times10^{-15}\,\mathrm{kJ}$ and floor-quantization tests produced zero
+violations; payload monotonicity and floor-anchor admissibility were separately checked on
+all ordered arcs of the three 10-node instances. The online exact DP itself validates the
+declared planner-class exact bracket in Table~2 of the main manuscript. Running the engine on the obstacle-cut lower-bound grid
+(obstacle-disjunctive branch LP over the certified 20-plane envelope)
+yielded valid universal continuous-path lower bounds of $173.966$, $203.165$ and
+$236.313\,\mathrm{kJ}$ (below the online-model exact optima as required), confirming the
+logical separation between declared planner-class certificates and the universal bracket. Full
+output is in \texttt{results/logs/verify\_online\_sg10.json},
+\texttt{results/logs/verify\_online\_sz10.json},
+\texttt{results/logs/verify\_online\_sh10.json} and
+\texttt{results/logs/universal\_lb\_validation.json}.
+
+\subsection{Valid Inequalities, Cut-Aware Pricing, and Obstacle-Disjunctive Cuts}\label{sec:s5_cuts}
+
+\begin{proposition}[Entry-arc rounded capacity and energy cuts]\label{prop:s5_entry}
+For non-empty $S\subseteq\mathcal N$ define $\mathrm{entry}_S(r)$ as in the main text and $\beta(S)$ by the main-text entry-cut right-hand side (payload and energy ceilings). Every integer feasible selection $\lambda\in\{0,1\}^{|\Omega_E|}$ satisfying the set-partitioning equalities and per-route capacity/energy limits satisfies $\sum_r \mathrm{entry}_S(r)\lambda_r\ge\beta(S)$.  The energy branch of $\beta(S)$ is valid with respect to the cost model defined by the arc table in use: with a certified admissible lower-bound table it is valid for the unrestricted continuous-trajectory model, and with the eager online-planner table it is valid for the declared planner-class model that underlies the certified gaps; the universal bracket of Proposition~\ref{prop:s5_obstacle} uses only certified admissible tables.
+\end{proposition}
+\begin{proof}
+Let $R_S=\{r:\lambda_r=1,\ r\cap S\neq\emptyset\}$. The selected routes partition $\mathcal N$, hence partition $S$ and $\sum_{r\in R_S}d(r\cap S)=d(S)$. Since $d(r\cap S)\le d(r)\le Q_{\max}$, $|R_S|\ge\lceil d(S)/Q_{\max}\rceil$. For the energy term, let $\underline{c}^{\mathrm{ent}}_j=\min_{u\ne j}\hat c_{uj}(q_j)$ and $\delta_{\mathrm{ret}}=\min_v c_{v0}(0)$. On any route, every customer $j\in r$ has a distinct incoming arc carrying at least $q_j$ pre-release payload; by payload monotonicity and the certified lower-bound arc table, this arc costs at least $\underline{c}^{\mathrm{ent}}_j$, and the return arc costs at least $\delta_{\mathrm{ret}}$. Therefore $c_r\ge\delta_{\mathrm{ret}}+\sum_{j\in r}\underline{c}^{\mathrm{ent}}_j$. Since $c_r\le E_{\mathrm{usable}}$ and each $r\in R_S$ has $\mathrm{entry}_S(r)\ge1$, summing the energy inequality over $r\in R_S$ gives $\sum_{j\in S}\underline{c}^{\mathrm{ent}}_j\le |R_S|(E_{\mathrm{usable}}-\delta_{\mathrm{ret}})$, so $|R_S|\ge\lceil(\sum_{j\in S}\underline{c}^{\mathrm{ent}}_j-\epsilon_{\mathrm{num}}|S|)/(E_{\mathrm{usable}}-\delta_{\mathrm{ret}})\rceil$ with the conservative numerical margin. Taking the maximum of the two valid right-hand sides and using $\sum_r\mathrm{entry}_S(r)\lambda_r\ge\sum_{r\in R_S}1=|R_S|$ proves the claim.
+\end{proof}
+
+\begin{proposition}[SRI-3 validity and cut-augmented Farley bound]\label{prop:s5_sri}
+For a triple $S=\{a,b,c\}$, $\gamma_S(r)=\lfloor|r\cap S|/2\rfloor$ satisfies $\sum_r\gamma_S(r)\lambda_r\le1$ for every integer feasible partition. Let $y_S\le0$ be its RMP dual multiplier, $p_S=-y_S$, and $\bar c_r^{\mathrm{relax}}$ the entry-adjusted reduced cost. Then $\bar c_r^{\mathrm{relax}}\le\bar c_r^{\mathrm{exact}}$ for every route $r$, and for any dual vector with no active elastic slack and any $\hat\mu\le\min_{r\in\Omega_E}\bar c_r^{\mathrm{exact}}$,
+\[
+Z_{\mathrm{RMP}}+K\min(0,\hat\mu)\le Z_{\mathrm{IP}}^*.
+\]
+\end{proposition}
+\begin{proof}
+Two routes in a partition cannot each contain at least two of the three customers of $S$ without sharing a customer, so at most one selected route has $\gamma_S(r)=1$, yielding the SRI inequality. With an exact state automaton over $0/1/2$ seen members per active triple, the DP charges $p_S$ precisely on the transition that makes the second member appear; non-elementary walks in the ng-relaxation carry nonnegative automaton penalties as well, so the DP minimum is still no larger than the elementary minimum. Dropping all $p_S\gamma_S$ terms yields $\bar c^{\mathrm{relax}}\le\bar c^{\mathrm{exact}}$, and the additive minorant $\lfloor k/2\rfloor\ge k/2-1/2$ yields a second pointwise lower bound, so taking the maximum of the corresponding minima remains valid. The cut-aware Farley inequality follows by the same Lagrangian identity as the main-text Farley theorem: write $y_0\le0$ (dual of the upper fleet row), $y_1\ge0$ (dual of the lower fleet row), $\alpha_S\ge0$ and $p_S\ge0$; for any integer selection with $m\in[K_{\min},K]$ routes,
+\[
+\sum_r c_r\lambda_r^*-Z_{\mathrm{RMP}}
+=y_0(m-K)+y_1(m-K_{\min})
++\sum_S\alpha_S(\mathrm{entry}_S(\lambda^*)-\beta_S)
++\sum_S p_S(1-\gamma_S(\lambda^*))
++\sum_r\bar c_r^{\mathrm{exact}}\lambda_r^*,
+\]
+whose first four terms are nonnegative and whose last term is at least $m\hat\mu$ when $\hat\mu\le0$; using $m\le K$ yields the stated bound.
+\end{proof}
+
+\begin{proposition}[Obstacle-disjunctive branch lower bound]\label{prop:s5_obstacle}
+For a blocked arc $(a,b)$ and a blocking inflated footprint $B_b$ with roof-clearance height $H_b$, every model-feasible continuous trajectory---vertical speed obeying the vortex-ring-state exclusion $v_z\in[-3,-0.5]\cup\{0\}\cup[0.5,6]\,\mathrm{m/s}$ a.e., and clearance defined against the $d_{\mathrm{safe}}$-inflated footprints---satisfies either (L) its horizontal projection avoids $\mathrm{int}(B_b)$ or (O) it enters $\mathrm{int}(B_b)$ and reaches $z\ge H_b$ somewhere. Let $\mathrm{LP}(d_{\min})$ denote the time-allocation LP over the three vertical-velocity branches with horizontal-length constraint $\sum_r L_r\ge d_{\min}$; set $D_b$ to the shortest horizontal path outside $B_b$ ($D_b=\infty$ if an endpoint lies strictly inside $B_b$, in which case only the overtop branch applies), $\mathrm{LB}_{\mathrm{lat}}=\mathrm{LP}(D_b)$, and $\mathrm{LB}_{\mathrm{over}}=\mathrm{LP}(d_{xy})$ with mandatory vertical displacement $\max(0,H_b-z_a)$ and $\max(0,H_b-z_b)$. Then
+\[
+\max\!\Big\{\underline c^{\mathrm{base}}_{ab},\ \max_b\min(\mathrm{LB}_{\mathrm{lat}}(b),\mathrm{LB}_{\mathrm{over}}(b))\Big\}
+\]
+is a valid lower bound for all model-feasible continuous trajectories on $(a,b)$.
+\end{proposition}
+\begin{proof}
+The VRS exclusion partitions the time axis of a model-feasible trajectory exhaustively into the three vertical-velocity branches; on each branch, the trajectory's branch integrals $(L_r,T_r,Z_r)$ form a feasible point of the branch LP---in particular $\sum_r L_r$ equals the branch horizontal length, which is at least $D_b$ under (L) by definition of the geodesic and at least $d_{xy}$ under (O) by the triangle inequality, so the $\ge$-form horizontal constraint holds; and every certified 20-plane BEMT row under-estimates the microscopic power on the certified domain, so the LP optimum is at most the trajectory's flight energy. A trajectory must satisfy one branch for each blocking footprint; hence the minimum over the two branches bounds that footprint, and taking the maximum over individual footprints cannot exceed the global minimum because each individual bound is valid for every trajectory. The base affine term is independently valid, and taking a maximum of valid lower bounds preserves validity. The implemented bounds use the global certified 20-plane envelope and a fallback to the plain affine bound on any LP failure, so numerical solver failure cannot invalidate the returned value.
+\end{proof}
+
+Table~\ref{tab:s5_universal_cut} reports the reproducible comparison of the obstacle-blind affine grid and the obstacle-disjunctive branch-cut grid on the three 10-customer instances (from \texttt{results/logs/universal\_lb\_validation.json}); both remain below the independent exact optima. A deterministic 100-iteration SG60 root diagnostic (\texttt{scripts/run\_cut\_validation.py}, output in \texttt{results/logs/cut\_generation\_validation.json}) illustrates the master cut layer: entry-arc capacity cuts had zero violated rows at that LP, while SRI-3 separation found $1{,}106$ violated triples (largest left-hand side $1.2837$); adding the most violated row raised the restricted LP objective from $1058.247$ to $1058.763\,\mathrm{kJ}$. Because the benchmark's energy-feasible route LP is already tight in the entry-capacity directions, this optional layer is retained for cut-aware certification and future instances rather than claimed as a main-gap improvement; the obstacle-disjunctive branch-cut layer is the active cut mechanism in the universal bound.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Universal continuous-path lower-bound validation on 10-customer instances (kJ). ``Planner-model opt.'' is the exact optimum of the online-planner cost model; the unrestricted continuous-path optimum is unknown.}
+\label{tab:s5_universal_cut}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Instance & Affine LB & Obstacle-cut LB & Gain & Planner-model opt. & Gap after cut (\%) \\
+\midrule
+SG10 & 172.648 & 173.966 & +1.318 & 237.575 & 26.774 \\
+SZ10 & 146.088 & 203.165 & +57.077 & 257.313 & 21.044 \\
+SH10 & 227.974 & 236.313 & +8.339 & 294.674 & 19.805 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At the 60-node arc level we evaluate the same two lower-bound grids on the deterministic 108-query sample used by the planner ablation (12 arcs per city, three payloads).  Table~\ref{tab:s5_obstacle_cut_arc} reports the result: 84 of 108 queries improve, all 108 satisfy ``affine $\le$ obstacle-cut $\le$ minimum feasible planner flight energy'', and the largest gains occur on high-rise Shanghai arcs.  The per-query records and the independent feasibility check are stored in \texttt{results/logs/obstacle\_cut\_ablation.json} and reproducible with \texttt{scripts/run\_obstacle\_cut\_ablation.py}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Obstacle-disjunctive cut ablation on the 108-query 60-node arc sample (gains in kJ and percent of the affine bound). The kJ maximum and its own percentage are reported; the overall maximum relative tightening is $19.01\%$ on a different SG query.}
+\label{tab:s5_obstacle_cut_arc}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+City & Queries & Blocked & Mean gain (kJ, \%) & Max gain (kJ, \%) & Improved & Valid \\
+\midrule
+SG & 36 & 33 & +0.295 (2.99) & +2.927 (19.01) & 24/36 & 36/36 \\
+SZ & 36 & 36 & +0.783 (3.66) & +6.755 (15.82) & 33/36 & 36/36 \\
+SH & 36 & 36 & +2.330 (7.96) & +7.126 (15.82) & 27/36 & 36/36 \\
+All & 108 & 105 & +1.136 (4.87) & +7.126 (15.82) & 84/108 & 108/108 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Online Trajectory-Planner Component Ablation}
+\label{sec:s5_planner_ablation}
+
+Table~\ref{tab:planner_ablation} summarizes a deterministic component ablation of the
+online planner on 108 sampled arc/load queries (12 arcs per 60-node city, three payloads;
+repaired instances).  ``Legacy'' is the three-branch scalar evaluator; ``fast'' uses the
+fast analytic feasible climb/cruise/descent profile with $L=0,1,2$ layered
+active-obstacle candidates; ``lp'' uses the convexified continuous-height LP with T-2
+two-slope realization.  All visibility-planner runs return explicit, pointwise-clearance
+validated trajectories; no fallback, infeasible, or 3D solid-prism violation occurs.
+Layer-1 fast mode reduces mean arc energy by $5.5\%$ relative to legacy (LP mode by
+$14.9\%$), with sub-millisecond median query latency; the residual $+5\%$ worst-case
+ratio in dense corridors arises on arcs whose best candidate is synthesized by the coarse
+grid-$A^*$ candidate generator---such candidates are always pointwise-validated and never
+enter a certified column without an exact oracle query (the component ablation logs zero
+fallbacks and zero solid violations).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Online trajectory-planner component ablation on 108 sampled 60-node arc/load
+queries (all energies relative to the legacy evaluator; times in milliseconds).}
+\label{tab:planner_ablation}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Planner mode & Mean energy ratio & Min & Max & Median query [ms] & Fallbacks / solid violations \\
+\midrule
+Legacy & 1.0000 & 1.0000 & 1.0000 & 2.59 & 0 / 0 \\
+Visibility fast, $L=0$ & 1.0039 & 0.9997 & 1.0525 & 0.82 & 0 / 0 \\
+Visibility fast, $L=1$ & 0.9455 & 0.1226 & 1.0525 & 0.84 & 0 / 0 \\
+Visibility fast, $L=2$ & 0.9425 & 0.1226 & 1.0525 & 0.87 & 0 / 0 \\
+Visibility LP, $L=1$ & 0.8508 & 0.1037 & 1.0426 & 83.15 & 0 / 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The route-level counterpart of this arc-level planner ablation is reported in Section~5.3 of the main manuscript: on the three 60-node cities it compares P0 planar matched-hover and P2 online visibility/height-layer planner under the same solver, seed and budget, replaying every route sequence through one common 3D online oracle.
+
+\bibliography{references}
+
+\end{document}
