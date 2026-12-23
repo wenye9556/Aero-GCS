@@ -1,0 +1,7 @@
+LEG sh_120 planar seed=42 M1: LB=1586.24 UB=1661.95 gap=4.56%
+LEG sh_120 planar seed=42 M2: LB=1586.24 UB=1661.95 gap=4.56%
+LEG sh_120 planar seed=42 M3: LB=1586.24 UB=1649.49 gap=3.83%
+LEG sh_120 planar seed=42 M4: LB=1586.24 UB=1649.49 gap=3.83%
+LEG sh_120 planar seed=42 times: base=1630s cert_post=21s kernel=1001s sites=8 cert_gain=0.00 kJ kernel_gain=12.46 kJ
+sh_120: S1=1649.5 S2=3319.2 hover=40.5% direct=5.1% overtop=74.6% bypass=20.3%
+saved per-cell p5_lambda2_{cell}.json

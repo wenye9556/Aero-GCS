@@ -1,138 +1,333 @@
 {
-  "ub_kJ": 1039.7596,
+  "ub_kJ": 1049.1324,
   "routes": [
     {
       "sequence": [
         0,
-        59,
-        44,
-        51,
-        49,
-        23,
-        14,
-        22,
-        58,
+        25,
         16,
-        15,
         36,
+        15,
+        58,
+        35,
+        40,
+        34,
+        47,
+        12,
+        11,
+        13,
+        0
+      ],
+      "load_g": 956,
+      "cost_kJ": 227.965,
+      "legs": [
+        {
+          "u": 0,
+          "v": 25,
+          "load_g": 956,
+          "branch": "overtop",
+          "flight_J": 13654.713701789231,
+          "hover_J": 14541.055281577175,
+          "lb_J": 8241.415930340836,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 25,
+          "v": 16,
+          "load_g": 866,
+          "branch": "overtop",
+          "flight_J": 6723.2893895158195,
+          "hover_J": 15626.82086370734,
+          "lb_J": 3379.5622345292213,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 16,
+          "v": 36,
+          "load_g": 780,
+          "branch": "overtop",
+          "flight_J": 4462.607373881074,
+          "hover_J": 13278.215525035073,
+          "lb_J": 2898.7592183044985,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 36,
+          "v": 15,
+          "load_g": 714,
+          "branch": "overtop",
+          "flight_J": 756.8102463884481,
+          "hover_J": 14416.42166661304,
+          "lb_J": 543.2983897039969,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 15,
+          "v": 58,
+          "load_g": 641,
+          "branch": "overtop",
+          "flight_J": 9152.521412501748,
+          "hover_J": 10769.714218605244,
+          "lb_J": 3634.948179422438,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 58,
+          "v": 35,
+          "load_g": 581,
+          "branch": "bypass",
+          "flight_J": 6772.351915196434,
+          "hover_J": 11897.190133221013,
+          "lb_J": 4335.214844490275,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 3
+        },
+        {
+          "u": 35,
+          "v": 40,
+          "load_g": 487,
+          "branch": "bypass",
+          "flight_J": 6298.5183776382755,
+          "hover_J": 11262.635824235444,
+          "lb_J": 2490.844273855195,
+          "feasible": true,
+          "clearance_margin_m": 20.0,
+          "n_path_waypoints": 7
+        },
+        {
+          "u": 40,
+          "v": 34,
+          "load_g": 434,
+          "branch": "bypass",
+          "flight_J": 5204.065945251513,
+          "hover_J": 10909.999666534768,
+          "lb_J": 3666.5970156497087,
+          "feasible": true,
+          "clearance_margin_m": 20.0,
+          "n_path_waypoints": 4
+        },
+        {
+          "u": 34,
+          "v": 47,
+          "load_g": 352,
+          "branch": "bypass",
+          "flight_J": 5433.859167557619,
+          "hover_J": 9075.354420087908,
+          "lb_J": 3280.1682657622982,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 5
+        },
+        {
+          "u": 47,
+          "v": 12,
+          "load_g": 257,
+          "branch": "overtop",
+          "flight_J": 11140.252219741771,
+          "hover_J": 10979.777735540038,
+          "lb_J": 6533.517051971473,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 12,
+          "v": 11,
+          "load_g": 157,
+          "branch": "overtop",
+          "flight_J": 148.4520753806847,
+          "hover_J": 10270.245267431079,
+          "lb_J": 137.14766348022528,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 11,
+          "v": 13,
+          "load_g": 94,
+          "branch": "overtop",
+          "flight_J": 6116.015770594789,
+          "hover_J": 9831.420715300257,
+          "lb_J": 4205.272913413529,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 13,
+          "v": 0,
+          "load_g": 0,
+          "branch": "bypass",
+          "flight_J": 9238.904868309017,
+          "hover_J": 0.0,
+          "lb_J": 7977.830675587668,
+          "feasible": true,
+          "clearance_margin_m": 10.0,
+          "n_path_waypoints": 3
+        }
+      ]
+    },
+    {
+      "sequence": [
+        0,
+        27,
+        42,
+        21,
+        20,
+        17,
+        18,
+        39,
+        24,
         10,
         52,
         0
       ],
-      "load_g": 957,
-      "cost_kJ": 224.673,
+      "load_g": 792,
+      "cost_kJ": 209.814,
       "legs": [
         {
           "u": 0,
-          "v": 59,
-          "load_g": 957,
-          "branch": "direct",
-          "flight_J": 6429.373,
-          "hover_J": 12729.797
-        },
-        {
-          "u": 59,
-          "v": 44,
-          "load_g": 884,
-          "branch": "direct",
-          "flight_J": 2654.129,
-          "hover_J": 12267.344
-        },
-        {
-          "u": 44,
-          "v": 51,
-          "load_g": 810,
-          "branch": "direct",
-          "flight_J": 1315.603,
-          "hover_J": 11804.415
-        },
-        {
-          "u": 51,
-          "v": 49,
-          "load_g": 717,
-          "branch": "direct",
-          "flight_J": 6634.2,
-          "hover_J": 11231.107
-        },
-        {
-          "u": 49,
-          "v": 23,
-          "load_g": 649,
+          "v": 27,
+          "load_g": 792,
           "branch": "overtop",
-          "flight_J": 3642.875,
-          "hover_J": 13908.828
+          "flight_J": 13256.836213036022,
+          "hover_J": 13363.098280409793,
+          "lb_J": 8272.538239873546,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
-          "u": 23,
-          "v": 14,
-          "load_g": 585,
+          "u": 27,
+          "v": 42,
+          "load_g": 726,
           "branch": "overtop",
-          "flight_J": 4190.686,
-          "hover_J": 13415.005
+          "flight_J": 13517.156095398837,
+          "hover_J": 12898.482287037641,
+          "lb_J": 8885.82143664522,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
-          "u": 14,
-          "v": 22,
-          "load_g": 500,
+          "u": 42,
+          "v": 21,
+          "load_g": 646,
           "branch": "overtop",
-          "flight_J": 5916.826,
-          "hover_J": 12768.414
+          "flight_J": 19441.12832198992,
+          "hover_J": 13885.547617864953,
+          "lb_J": 9664.864446572888,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
-          "u": 22,
-          "v": 58,
-          "load_g": 413,
+          "u": 21,
+          "v": 20,
+          "load_g": 545,
           "branch": "overtop",
-          "flight_J": 7212.128,
-          "hover_J": 9424.899
+          "flight_J": 61.613790044292074,
+          "hover_J": 13109.400663822613,
+          "lb_J": 47.57239441110773,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
-          "u": 58,
-          "v": 16,
-          "load_g": 353,
+          "u": 20,
+          "v": 17,
+          "load_g": 469,
           "branch": "overtop",
-          "flight_J": 3957.452,
-          "hover_J": 11675.635
+          "flight_J": 6605.289846235455,
+          "hover_J": 12535.26022565032,
+          "lb_J": 4029.4762459930225,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
-          "u": 16,
-          "v": 15,
-          "load_g": 267,
+          "u": 17,
+          "v": 18,
+          "load_g": 361,
           "branch": "overtop",
-          "flight_J": 9204.943,
-          "hover_J": 11051.596
+          "flight_J": 975.7835305667304,
+          "hover_J": 11734.26338693825,
+          "lb_J": 241.13592510328328,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
-          "u": 15,
-          "v": 36,
-          "load_g": 194,
-          "branch": "direct",
-          "flight_J": 598.699,
-          "hover_J": 9360.826
+          "u": 18,
+          "v": 39,
+          "load_g": 256,
+          "branch": "overtop",
+          "flight_J": 11333.837104335547,
+          "hover_J": 9753.426215245745,
+          "lb_J": 5672.901558175691,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
-          "u": 36,
+          "u": 39,
+          "v": 24,
+          "load_g": 198,
+          "branch": "overtop",
+          "flight_J": 3762.7695150935697,
+          "hover_J": 10559.241515827196,
+          "lb_J": 3185.71873210803,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 24,
           "v": 10,
           "load_g": 128,
           "branch": "overtop",
-          "flight_J": 13073.636,
-          "hover_J": 10067.453
+          "flight_J": 12818.013764867683,
+          "hover_J": 10067.45345316316,
+          "lb_J": 8125.442671680377,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 10,
           "v": 52,
           "load_g": 66,
           "branch": "overtop",
-          "flight_J": 8166.886,
-          "hover_J": 7496.57
+          "flight_J": 8166.885860960487,
+          "hover_J": 7496.570096330411,
+          "lb_J": 6424.740124672099,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 52,
           "v": 0,
           "load_g": 0,
           "branch": "direct",
-          "flight_J": 4467.233,
-          "hover_J": 0.0
+          "flight_J": 4467.128102848648,
+          "hover_J": 0.0,
+          "lb_J": 4292.909029963346,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
         }
       ]
     },
@@ -140,132 +335,185 @@
       "sequence": [
         0,
         54,
-        35,
-        40,
-        34,
-        13,
-        12,
-        11,
-        47,
         43,
-        31,
         5,
+        31,
         2,
+        48,
+        56,
+        19,
+        14,
+        22,
+        49,
+        23,
         0
       ],
-      "load_g": 959,
-      "cost_kJ": 210.798,
+      "load_g": 907,
+      "cost_kJ": 224.361,
       "legs": [
         {
           "u": 0,
           "v": 54,
-          "load_g": 959,
+          "load_g": 907,
           "branch": "direct",
-          "flight_J": 5840.037,
-          "hover_J": 12742.547
+          "flight_J": 5715.515033796741,
+          "hover_J": 12412.432420260002,
+          "lb_J": 3517.663389682935,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 54,
-          "v": 35,
-          "load_g": 855,
-          "branch": "direct",
-          "flight_J": 9300.842,
-          "hover_J": 13811.679
-        },
-        {
-          "u": 35,
-          "v": 40,
-          "load_g": 761,
-          "branch": "bypass",
-          "flight_J": 4688.261,
-          "hover_J": 13144.187
-        },
-        {
-          "u": 40,
-          "v": 34,
-          "load_g": 708,
-          "branch": "bypass",
-          "flight_J": 5625.996,
-          "hover_J": 12772.723
-        },
-        {
-          "u": 34,
-          "v": 13,
-          "load_g": 626,
-          "branch": "bypass",
-          "flight_J": 6747.902,
-          "hover_J": 13730.676
-        },
-        {
-          "u": 13,
-          "v": 12,
-          "load_g": 532,
-          "branch": "overtop",
-          "flight_J": 7838.247,
-          "hover_J": 13010.586
-        },
-        {
-          "u": 12,
-          "v": 11,
-          "load_g": 432,
-          "branch": "direct",
-          "flight_J": 168.892,
-          "hover_J": 12258.862
-        },
-        {
-          "u": 11,
-          "v": 47,
-          "load_g": 369,
-          "branch": "overtop",
-          "flight_J": 11434.636,
-          "hover_J": 9172.326
-        },
-        {
-          "u": 47,
           "v": 43,
-          "load_g": 274,
+          "load_g": 803,
           "branch": "bypass",
-          "flight_J": 6069.864,
-          "hover_J": 8634.859
+          "flight_J": 9361.122481751416,
+          "hover_J": 11760.932489157069,
+          "lb_J": 5417.601464304447,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 3
         },
         {
           "u": 43,
-          "v": 31,
-          "load_g": 197,
-          "branch": "overtop",
-          "flight_J": 3367.466,
-          "hover_J": 9379.699
-        },
-        {
-          "u": 31,
           "v": 5,
-          "load_g": 137,
+          "load_g": 726,
           "branch": "overtop",
-          "flight_J": 1139.025,
-          "hover_J": 10130.245
+          "flight_J": 3272.5828641184776,
+          "hover_J": 14510.792572917346,
+          "lb_J": 1564.4069009718173,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 5,
-          "v": 2,
-          "load_g": 68,
+          "v": 31,
+          "load_g": 657,
           "branch": "overtop",
-          "flight_J": 2684.918,
-          "hover_J": 9652.189
+          "flight_J": 1456.4956854871004,
+          "hover_J": 12418.643149865315,
+          "lb_J": 686.3689266252522,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 31,
+          "v": 2,
+          "load_g": 597,
+          "branch": "bypass",
+          "flight_J": 4209.278654688471,
+          "hover_J": 13507.142917314459,
+          "lb_J": 2200.7264944994286,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 4
         },
         {
           "u": 2,
+          "v": 48,
+          "load_g": 529,
+          "branch": "bypass",
+          "flight_J": 7696.157308633476,
+          "hover_J": 10101.636065023895,
+          "lb_J": 4637.074813054887,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 3
+        },
+        {
+          "u": 48,
+          "v": 56,
+          "load_g": 438,
+          "branch": "direct",
+          "flight_J": 1502.6436353242793,
+          "hover_J": 9569.422685842106,
+          "lb_J": 1216.9059829027449,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 56,
+          "v": 19,
+          "load_g": 368,
+          "branch": "overtop",
+          "flight_J": 16342.592713012576,
+          "hover_J": 11785.643860917358,
+          "lb_J": 11853.02514310652,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 19,
+          "v": 14,
+          "load_g": 304,
+          "branch": "overtop",
+          "flight_J": 19735.65995070158,
+          "hover_J": 11318.676796847369,
+          "lb_J": 4643.246632747317,
+          "feasible": true,
+          "clearance_margin_m": 55.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 14,
+          "v": 22,
+          "load_g": 219,
+          "branch": "overtop",
+          "flight_J": 5093.784838356398,
+          "hover_J": 10708.296030725562,
+          "lb_J": 3693.1952319159996,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 22,
+          "v": 49,
+          "load_g": 132,
+          "branch": "bypass",
+          "flight_J": 5948.9219536636065,
+          "hover_J": 7851.934631052604,
+          "lb_J": 4670.2255647838,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 3
+        },
+        {
+          "u": 49,
+          "v": 23,
+          "load_g": 64,
+          "branch": "overtop",
+          "flight_J": 2818.577302446646,
+          "hover_J": 9624.712303360197,
+          "lb_J": 2511.1023035869853,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 23,
           "v": 0,
           "load_g": 0,
           "branch": "overtop",
-          "flight_J": 7447.306,
-          "hover_J": 0.0
+          "flight_J": 5632.762522834906,
+          "hover_J": 0.0,
+          "lb_J": 5340.825756191879,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         }
       ]
     },
     {
       "sequence": [
         0,
-        41,
+        44,
+        51,
         55,
         53,
         50,
@@ -279,112 +527,176 @@
         37,
         0
       ],
-      "load_g": 938,
-      "cost_kJ": 183.652,
+      "load_g": 1019,
+      "cost_kJ": 194.37,
       "legs": [
         {
           "u": 0,
-          "v": 41,
-          "load_g": 938,
-          "branch": "bypass",
-          "flight_J": 12561.637,
-          "hover_J": 14410.153
+          "v": 44,
+          "load_g": 1019,
+          "branch": "direct",
+          "flight_J": 8312.324214132186,
+          "hover_J": 13127.019889134617,
+          "lb_J": 4993.341721294079,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
         },
         {
-          "u": 41,
+          "u": 44,
+          "v": 51,
+          "load_g": 945,
+          "branch": "direct",
+          "flight_J": 1389.6872019541302,
+          "hover_J": 12653.385949535215,
+          "lb_J": 907.3688585769859,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 51,
           "v": 55,
           "load_g": 852,
           "branch": "direct",
-          "flight_J": 4057.166,
-          "hover_J": 12066.43
+          "flight_J": 5814.533095535578,
+          "hover_J": 12066.43033765263,
+          "lb_J": 3941.759427276981,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 55,
           "v": 53,
           "load_g": 745,
           "branch": "direct",
-          "flight_J": 299.319,
-          "hover_J": 11402.714
+          "flight_J": 299.3186586512661,
+          "hover_J": 11402.714014135514,
+          "lb_J": 212.0921683229539,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 53,
           "v": 50,
           "load_g": 647,
           "branch": "direct",
-          "flight_J": 775.353,
-          "hover_J": 10805.905
+          "flight_J": 775.353423401515,
+          "hover_J": 10805.90497176117,
+          "lb_J": 572.7065262407928,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 50,
           "v": 26,
           "load_g": 572,
           "branch": "overtop",
-          "flight_J": 10467.502,
-          "hover_J": 11835.934
+          "flight_J": 10467.500766886622,
+          "hover_J": 11835.934325536027,
+          "lb_J": 1639.954445825929,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 26,
           "v": 9,
           "load_g": 476,
           "branch": "overtop",
-          "flight_J": 6532.975,
-          "hover_J": 12587.783
+          "flight_J": 6532.970193243265,
+          "hover_J": 12587.782516865323,
+          "lb_J": 3737.6406270734233,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 9,
           "v": 8,
           "load_g": 406,
-          "branch": "direct",
-          "flight_J": 115.205,
-          "hover_J": 12065.868
+          "branch": "overtop",
+          "flight_J": 115.20479511670409,
+          "hover_J": 12065.868389569314,
+          "lb_J": 94.66259627697539,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 8,
           "v": 6,
           "load_g": 328,
           "branch": "overtop",
-          "flight_J": 3200.758,
-          "hover_J": 11493.052
+          "flight_J": 3651.0663050844164,
+          "hover_J": 11493.051618970336,
+          "lb_J": 2352.927625396675,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 6,
           "v": 38,
           "load_g": 242,
           "branch": "overtop",
-          "flight_J": 621.777,
-          "hover_J": 9664.305
+          "flight_J": 621.7730189311856,
+          "hover_J": 9664.305186499654,
+          "lb_J": 401.3291445375635,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 38,
           "v": 33,
           "load_g": 171,
           "branch": "overtop",
-          "flight_J": 818.859,
-          "hover_J": 9216.557
+          "flight_J": 818.8587112622267,
+          "hover_J": 9216.556629625109,
+          "lb_J": 493.087362345432,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 33,
           "v": 32,
           "load_g": 107,
           "branch": "overtop",
-          "flight_J": 1658.525,
-          "hover_J": 8819.065
+          "flight_J": 1658.52305795064,
+          "hover_J": 8819.06493988845,
+          "lb_J": 703.30323586914,
+          "feasible": true,
+          "clearance_margin_m": 1.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 32,
           "v": 37,
           "load_g": 50,
           "branch": "overtop",
-          "flight_J": 2824.403,
-          "hover_J": 8470.001
+          "flight_J": 2824.402553257566,
+          "hover_J": 8470.000520319474,
+          "lb_J": 1746.3256553426754,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 37,
           "v": 0,
           "load_g": 0,
           "branch": "direct",
-          "flight_J": 6876.547,
-          "hover_J": 0.0
+          "flight_J": 6876.546928973472,
+          "hover_J": 0.0,
+          "lb_J": 6338.9852199308,
+          "feasible": true,
+          "clearance_margin_m": 10.0,
+          "n_path_waypoints": 2
         }
       ]
     },
@@ -397,228 +709,172 @@
         30,
         28,
         1,
-        7,
         29,
+        7,
+        41,
         57,
+        59,
         46,
         0
       ],
-      "load_g": 844,
-      "cost_kJ": 155.819,
+      "load_g": 1003,
+      "cost_kJ": 192.622,
       "legs": [
         {
           "u": 0,
           "v": 45,
-          "load_g": 844,
+          "load_g": 1003,
           "branch": "direct",
-          "flight_J": 6577.393,
-          "hover_J": 12016.375
+          "flight_J": 7024.187778580764,
+          "hover_J": 13024.121540197548,
+          "lb_J": 4205.483867252082,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 45,
           "v": 3,
-          "load_g": 746,
+          "load_g": 905,
           "branch": "direct",
-          "flight_J": 3238.74,
-          "hover_J": 14668.533
+          "flight_J": 3457.3860849283396,
+          "hover_J": 15942.59161937601,
+          "lb_J": 2293.9568340461137,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 3,
           "v": 4,
-          "load_g": 656,
+          "load_g": 815,
           "branch": "overtop",
-          "flight_J": 5653.004,
-          "hover_J": 13963.2
+          "flight_J": 5998.850795418385,
+          "hover_J": 15217.079995854143,
+          "lb_J": 2790.2844222717517,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 4,
           "v": 30,
-          "load_g": 548,
+          "load_g": 707,
           "branch": "overtop",
-          "flight_J": 1093.886,
-          "hover_J": 11673.102
+          "flight_J": 1168.7736058498654,
+          "hover_J": 12765.748293886787,
+          "lb_J": 802.1471628199806,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 30,
           "v": 28,
-          "load_g": 496,
+          "load_g": 655,
           "branch": "overtop",
-          "flight_J": 2071.735,
-          "hover_J": 11322.888
+          "flight_J": 2265.743638073994,
+          "hover_J": 12404.82539521089,
+          "lb_J": 940.5618991566479,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 28,
           "v": 1,
-          "load_g": 402,
+          "load_g": 561,
           "branch": "overtop",
-          "flight_J": 4283.574,
-          "hover_J": 12036.268
+          "flight_J": 4582.066473107908,
+          "hover_J": 13231.360570983707,
+          "lb_J": 2675.575188047334,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 1,
-          "v": 7,
-          "load_g": 305,
-          "branch": "overtop",
-          "flight_J": 7995.746,
-          "hover_J": 11325.925
-        },
-        {
-          "u": 7,
           "v": 29,
-          "load_g": 214,
-          "branch": "bypass",
-          "flight_J": 3605.007,
-          "hover_J": 9486.883
+          "load_g": 464,
+          "branch": "overtop",
+          "flight_J": 7760.671852954958,
+          "hover_J": 11109.145907872571,
+          "lb_J": 3999.5149652308464,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 29,
+          "v": 7,
+          "load_g": 376,
+          "branch": "bypass",
+          "flight_J": 3835.0809222586554,
+          "hover_J": 11844.455956985608,
+          "lb_J": 2165.2212405341766,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 3
+        },
+        {
+          "u": 7,
+          "v": 41,
+          "load_g": 285,
+          "branch": "bypass",
+          "flight_J": 5911.650330859632,
+          "hover_J": 9938.89926608438,
+          "lb_J": 4020.535806473947,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 5
+        },
+        {
+          "u": 41,
           "v": 57,
-          "load_g": 126,
-          "branch": "direct",
-          "flight_J": 2441.073,
-          "hover_J": 7819.403
+          "load_g": 199,
+          "branch": "bypass",
+          "flight_J": 3250.433340298512,
+          "hover_J": 8218.251647141527,
+          "lb_J": 2312.438610731164,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 3
         },
         {
           "u": 57,
+          "v": 59,
+          "load_g": 138,
+          "branch": "direct",
+          "flight_J": 3619.9056640936487,
+          "hover_J": 7884.511702432004,
+          "lb_J": 3375.3632181360813,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
+        },
+        {
+          "u": 59,
           "v": 46,
           "load_g": 65,
           "branch": "direct",
-          "flight_J": 4525.736,
-          "hover_J": 7491.228
+          "flight_J": 2145.4115300934095,
+          "hover_J": 7491.228086945466,
+          "lb_J": 2073.8207899203226,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
         },
         {
           "u": 46,
           "v": 0,
           "load_g": 0,
           "branch": "direct",
-          "flight_J": 2525.88,
-          "hover_J": 0.0
-        }
-      ]
-    },
-    {
-      "sequence": [
-        0,
-        56,
-        48,
-        19,
-        27,
-        39,
-        24,
-        21,
-        20,
-        18,
-        17,
-        42,
-        25,
-        0
-      ],
-      "load_g": 979,
-      "cost_kJ": 264.817,
-      "legs": [
-        {
-          "u": 0,
-          "v": 56,
-          "load_g": 979,
-          "branch": "direct",
-          "flight_J": 11306.637,
-          "hover_J": 12870.281
-        },
-        {
-          "u": 56,
-          "v": 48,
-          "load_g": 909,
-          "branch": "direct",
-          "flight_J": 1837.045,
-          "hover_J": 12425.076
-        },
-        {
-          "u": 48,
-          "v": 19,
-          "load_g": 818,
-          "branch": "overtop",
-          "flight_J": 19643.082,
-          "hover_J": 15241.082
-        },
-        {
-          "u": 19,
-          "v": 27,
-          "load_g": 754,
-          "branch": "overtop",
-          "flight_J": 15632.459,
-          "hover_J": 13094.923
-        },
-        {
-          "u": 27,
-          "v": 39,
-          "load_g": 688,
-          "branch": "overtop",
-          "flight_J": 9952.612,
-          "hover_J": 12633.473
-        },
-        {
-          "u": 39,
-          "v": 24,
-          "load_g": 630,
-          "branch": "overtop",
-          "flight_J": 4624.414,
-          "hover_J": 13761.604
-        },
-        {
-          "u": 24,
-          "v": 21,
-          "load_g": 560,
-          "branch": "overtop",
-          "flight_J": 16290.991,
-          "hover_J": 13223.727
-        },
-        {
-          "u": 21,
-          "v": 20,
-          "load_g": 459,
-          "branch": "direct",
-          "flight_J": 59.302,
-          "hover_J": 12460.355
-        },
-        {
-          "u": 20,
-          "v": 18,
-          "load_g": 383,
-          "branch": "overtop",
-          "flight_J": 8774.472,
-          "hover_J": 11895.997
-        },
-        {
-          "u": 18,
-          "v": 17,
-          "load_g": 278,
-          "branch": "overtop",
-          "flight_J": 934.441,
-          "hover_J": 11130.776
-        },
-        {
-          "u": 17,
-          "v": 42,
-          "load_g": 170,
-          "branch": "overtop",
-          "flight_J": 8240.15,
-          "hover_J": 9210.301
-        },
-        {
-          "u": 42,
-          "v": 25,
-          "load_g": 90,
-          "branch": "overtop",
-          "flight_J": 13017.444,
-          "hover_J": 8714.467
-        },
-        {
-          "u": 25,
-          "v": 0,
-          "load_g": 0,
-          "branch": "overtop",
-          "flight_J": 7837.355,
-          "hover_J": 0.0
+          "flight_J": 2525.7759164107556,
+          "hover_J": 0.0,
+          "lb_J": 2394.479972127073,
+          "feasible": true,
+          "clearance_margin_m": 5.0,
+          "n_path_waypoints": 2
         }
       ]
     }

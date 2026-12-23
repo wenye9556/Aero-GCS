@@ -1,0 +1,53 @@
+{
+  "city": "singapore_marinabay",
+  "nodes": 10,
+  "K": 2,
+  "exact_opt_J": 237574.83476548817,
+  "exact_routes": [
+    [
+      0,
+      10,
+      3,
+      2,
+      1,
+      8,
+      6,
+      9,
+      0
+    ],
+    [
+      0,
+      5,
+      7,
+      4,
+      0
+    ]
+  ],
+  "exact_feasible_subsets": 1023,
+  "exact_arc_queries": 19428,
+  "exact_time_s": 20.97,
+  "lazy_lb_J": 232091.46101795576,
+  "lazy_ub_J": 237574.83476548817,
+  "lazy_gap_pct": 2.3080616905174653,
+  "exact_bracket_ok": true,
+  "lazy_routes": [
+    [
+      0,
+      10,
+      3,
+      2,
+      1,
+      8,
+      6,
+      9,
+      0
+    ],
+    [
+      0,
+      5,
+      7,
+      4,
+      0
+    ]
+  ]
+}

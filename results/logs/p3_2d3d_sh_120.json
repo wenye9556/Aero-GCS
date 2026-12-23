@@ -1,0 +1,20 @@
+{
+  "legs": {
+    "sh_120": {
+      "S1": 1649.4861,
+      "S2": 3319.16
+    }
+  },
+  "route_stats": {
+    "sh_120": {
+      "routes_n": 11,
+      "S2_over_Emax": 2,
+      "S2_over_500kJ": 2,
+      "S2_route_max_kJ": 543.46,
+      "S1_over_Emax": 0
+    }
+  },
+  "S3_univ_UB": {
+    "sh_120": 2149.6235
+  }
+}

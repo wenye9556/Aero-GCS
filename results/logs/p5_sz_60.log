@@ -1,0 +1,7 @@
+LEG sz_60 planar seed=42 M1: LB=809.47 UB=860.78 gap=5.96%
+LEG sz_60 planar seed=42 M2: LB=833.87 UB=860.78 gap=3.13%
+LEG sz_60 planar seed=42 M3: LB=809.47 UB=860.12 gap=5.89%
+LEG sz_60 planar seed=42 M4: LB=833.87 UB=860.12 gap=3.05%
+LEG sz_60 planar seed=42 times: base=502s cert_post=111s kernel=250s sites=30 cert_gain=24.40 kJ kernel_gain=0.66 kJ
+sz_60: S1=860.1 S2=1585.5 hover=43.0% direct=2.5% overtop=91.1% bypass=6.4%
+saved per-cell p5_lambda2_{cell}.json

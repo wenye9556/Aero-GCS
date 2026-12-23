@@ -1,0 +1,32 @@
+{
+  "sg": {
+    "base_affine_lb_kJ": 172.648,
+    "universal_lb_kJ": 173.966,
+    "opt_exact_kJ": 237.575,
+    "lb_le_exact": true,
+    "base_lb_le_exact": true,
+    "obstacle_cut_gain_kJ": 1.318,
+    "gap_to_exact_pct": 26.774,
+    "base_gap_to_exact_pct": 27.329
+  },
+  "sz": {
+    "base_affine_lb_kJ": 146.088,
+    "universal_lb_kJ": 203.165,
+    "opt_exact_kJ": 257.313,
+    "lb_le_exact": true,
+    "base_lb_le_exact": true,
+    "obstacle_cut_gain_kJ": 57.077,
+    "gap_to_exact_pct": 21.044,
+    "base_gap_to_exact_pct": 43.226
+  },
+  "sh": {
+    "base_affine_lb_kJ": 227.974,
+    "universal_lb_kJ": 236.313,
+    "opt_exact_kJ": 294.674,
+    "lb_le_exact": true,
+    "base_lb_le_exact": true,
+    "obstacle_cut_gain_kJ": 8.339,
+    "gap_to_exact_pct": 19.805,
+    "base_gap_to_exact_pct": 22.635
+  }
+}

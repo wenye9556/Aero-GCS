@@ -1,0 +1,53 @@
+{
+  "city": "shenzhen_futian",
+  "nodes": 10,
+  "K": 2,
+  "exact_opt_J": 257313.27416531887,
+  "exact_routes": [
+    [
+      0,
+      10,
+      3,
+      6,
+      5,
+      1,
+      0
+    ],
+    [
+      0,
+      7,
+      9,
+      8,
+      2,
+      4,
+      0
+    ]
+  ],
+  "exact_feasible_subsets": 1023,
+  "exact_arc_queries": 22570,
+  "exact_time_s": 45.76,
+  "lazy_lb_J": 251283.39320850954,
+  "lazy_ub_J": 257313.2741653189,
+  "lazy_gap_pct": 2.3434006567944383,
+  "exact_bracket_ok": true,
+  "lazy_routes": [
+    [
+      0,
+      7,
+      9,
+      8,
+      2,
+      4,
+      0
+    ],
+    [
+      0,
+      10,
+      3,
+      6,
+      5,
+      1,
+      0
+    ]
+  ]
+}

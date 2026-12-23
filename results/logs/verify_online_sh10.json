@@ -1,0 +1,53 @@
+{
+  "city": "shanghai_lujiazui",
+  "nodes": 10,
+  "K": 2,
+  "exact_opt_J": 294673.7351428748,
+  "exact_routes": [
+    [
+      0,
+      10,
+      4,
+      1,
+      7,
+      9,
+      6,
+      0
+    ],
+    [
+      0,
+      8,
+      3,
+      5,
+      2,
+      0
+    ]
+  ],
+  "exact_feasible_subsets": 1023,
+  "exact_arc_queries": 19310,
+  "exact_time_s": 32.46,
+  "lazy_lb_J": 286369.96481288434,
+  "lazy_ub_J": 294759.06339641113,
+  "lazy_gap_pct": 2.8460867282118443,
+  "exact_bracket_ok": true,
+  "lazy_routes": [
+    [
+      0,
+      10,
+      4,
+      1,
+      7,
+      9,
+      6,
+      0
+    ],
+    [
+      0,
+      8,
+      3,
+      2,
+      5,
+      0
+    ]
+  ]
+}

@@ -1,0 +1,828 @@
+{
+  "cell": "sh_60",
+  "L3": {
+    "route": {
+      "sequence": [
+        0,
+        35,
+        12,
+        9,
+        22,
+        14,
+        30,
+        18,
+        25,
+        17,
+        6,
+        5,
+        24,
+        0
+      ],
+      "legs": [
+        {
+          "u": 0,
+          "v": 35,
+          "load_g": 1014,
+          "branch": "overtop",
+          "flight_J": 19573.89762832712,
+          "hover_J": 14965.52590221501,
+          "lb_J": 11885.939016501527,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              0.0,
+              0.0,
+              10.0
+            ],
+            [
+              -32.199,
+              67.801,
+              45.0
+            ],
+            [
+              -280.25,
+              590.12,
+              45.0
+            ]
+          ]
+        },
+        {
+          "u": 35,
+          "v": 12,
+          "load_g": 933,
+          "branch": "overtop",
+          "flight_J": 21728.617700477007,
+          "hover_J": 16170.59391726622,
+          "lb_J": 12988.631889766484,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -280.25,
+              590.12,
+              45.0
+            ],
+            [
+              -472.67,
+              388.387,
+              175.0
+            ],
+            [
+              -568.9,
+              287.5,
+              175.0
+            ]
+          ]
+        },
+        {
+          "u": 12,
+          "v": 9,
+          "load_g": 833,
+          "branch": "overtop",
+          "flight_J": 16276.697580184862,
+          "hover_J": 15361.27986634749,
+          "lb_J": 7731.416566666667,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -568.9,
+              287.5,
+              175.0
+            ],
+            [
+              -568.9,
+              287.5,
+              270.0
+            ],
+            [
+              -439.4,
+              258.3,
+              270.0
+            ]
+          ]
+        },
+        {
+          "u": 9,
+          "v": 22,
+          "load_g": 763,
+          "branch": "overtop",
+          "flight_J": 24353.13749836147,
+          "hover_J": 14803.058263151808,
+          "lb_J": 15427.284672595457,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -439.4,
+              258.3,
+              270.0
+            ],
+            [
+              -310.868,
+              -49.405,
+              425.5
+            ],
+            [
+              -249.3,
+              -196.8,
+              425.5
+            ]
+          ]
+        },
+        {
+          "u": 22,
+          "v": 14,
+          "load_g": 676,
+          "branch": "overtop",
+          "flight_J": 54.118097944248056,
+          "hover_J": 14118.938152711635,
+          "lb_J": 39.48117395140972,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -249.3,
+              -196.8,
+              425.5
+            ],
+            [
+              -247.5,
+              -198.5,
+              425.5
+            ]
+          ]
+        },
+        {
+          "u": 14,
+          "v": 30,
+          "load_g": 591,
+          "branch": "overtop",
+          "flight_J": 9616.513200338706,
+          "hover_J": 11965.375647445042,
+          "lb_J": 6433.532382467831,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -247.5,
+              -198.5,
+              425.5
+            ],
+            [
+              -97.862,
+              -231.956,
+              497.0
+            ],
+            [
+              -67.7,
+              -238.7,
+              497.0
+            ]
+          ]
+        },
+        {
+          "u": 30,
+          "v": 18,
+          "load_g": 528,
+          "branch": "overtop",
+          "flight_J": 695.0561060734303,
+          "hover_J": 12980.231414429101,
+          "lb_J": 540.6959365944665,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -67.7,
+              -238.7,
+              497.0
+            ],
+            [
+              -88.6,
+              -265.4,
+              497.0
+            ]
+          ]
+        },
+        {
+          "u": 18,
+          "v": 25,
+          "load_g": 423,
+          "branch": "overtop",
+          "flight_J": 20337.41923260222,
+          "hover_J": 10837.280764391699,
+          "lb_J": 11393.666566666669,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -88.6,
+              -265.4,
+              497.0
+            ],
+            [
+              -88.6,
+              -265.4,
+              637.0
+            ],
+            [
+              -245.4,
+              -370.3,
+              637.0
+            ]
+          ]
+        },
+        {
+          "u": 25,
+          "v": 17,
+          "load_g": 333,
+          "branch": "overtop",
+          "flight_J": 407.9246104645493,
+          "hover_J": 11529.491423595457,
+          "lb_J": 346.6337877340974,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -245.4,
+              -370.3,
+              637.0
+            ],
+            [
+              -254.8,
+              -389.9,
+              637.0
+            ]
+          ]
+        },
+        {
+          "u": 17,
+          "v": 6,
+          "load_g": 225,
+          "branch": "overtop",
+          "flight_J": 168.39215918516487,
+          "hover_J": 10751.010797319124,
+          "lb_J": 150.55561139945937,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -254.8,
+              -389.9,
+              637.0
+            ],
+            [
+              -263.1,
+              -385.4,
+              637.0
+            ]
+          ]
+        },
+        {
+          "u": 6,
+          "v": 5,
+          "load_g": 139,
+          "branch": "overtop",
+          "flight_J": 110.5813807525498,
+          "hover_J": 10144.21575098941,
+          "lb_J": 103.0606166505942,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -263.1,
+              -385.4,
+              637.0
+            ],
+            [
+              -256.7,
+              -386.3,
+              637.0
+            ]
+          ]
+        },
+        {
+          "u": 5,
+          "v": 24,
+          "load_g": 70,
+          "branch": "overtop",
+          "flight_J": 142.8497633404351,
+          "hover_J": 9665.936772190922,
+          "lb_J": 137.73969758688807,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -256.7,
+              -386.3,
+              637.0
+            ],
+            [
+              -248.6,
+              -383.3,
+              637.0
+            ]
+          ]
+        },
+        {
+          "u": 24,
+          "v": 0,
+          "load_g": 0,
+          "branch": "overtop",
+          "flight_J": 62224.06894497447,
+          "hover_J": 0.0,
+          "lb_J": 44689.93514424208,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -248.6,
+              -383.3,
+              637.0
+            ],
+            [
+              0.0,
+              0.0,
+              637.0
+            ],
+            [
+              0.0,
+              0.0,
+              10.0
+            ]
+          ]
+        }
+      ],
+      "flight_J": {
+        "direct": 0.0,
+        "overtop": 175689.27390302625,
+        "bypass": 0.0
+      },
+      "hover_J": 153292.93867205293,
+      "total_J": 328982.2125750792
+    },
+    "rho": 1.0,
+    "wclimb_kg_m": 456.0,
+    "climb_m": 627.0,
+    "zspan_m": 592.0,
+    "hover_kJ": 153.293,
+    "flight_kJ": {
+      "direct": 0.0,
+      "overtop": 175.689,
+      "bypass": 0.0
+    },
+    "total_kJ": 328.982,
+    "share_of_total": {
+      "hover": 46.6,
+      "direct": 0.0,
+      "overtop": 53.4,
+      "bypass": 0.0
+    },
+    "share_of_flight": {
+      "direct": 0.0,
+      "overtop": 100.0,
+      "bypass": 0.0
+    }
+  },
+  "L2": {
+    "route": {
+      "sequence": [
+        0,
+        30,
+        18,
+        25,
+        17,
+        6,
+        5,
+        24,
+        14,
+        22,
+        9,
+        12,
+        35,
+        0
+      ],
+      "legs": [
+        {
+          "u": 0,
+          "v": 30,
+          "load_g": 1014,
+          "branch": "overtop",
+          "flight_J": 78057.97715894454,
+          "hover_J": 14965.52590221501,
+          "lb_J": 39633.68323333334,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              0.0,
+              0.0,
+              10.0
+            ],
+            [
+              0.0,
+              0.0,
+              497.0
+            ],
+            [
+              -67.7,
+              -238.7,
+              497.0
+            ]
+          ]
+        },
+        {
+          "u": 30,
+          "v": 18,
+          "load_g": 951,
+          "branch": "overtop",
+          "flight_J": 830.092080568588,
+          "hover_J": 16317.735692346154,
+          "lb_J": 540.6959365944665,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -67.7,
+              -238.7,
+              497.0
+            ],
+            [
+              -88.6,
+              -265.4,
+              497.0
+            ]
+          ]
+        },
+        {
+          "u": 18,
+          "v": 25,
+          "load_g": 846,
+          "branch": "overtop",
+          "flight_J": 23935.220183056117,
+          "hover_J": 13747.294041865203,
+          "lb_J": 11393.666566666669,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -88.6,
+              -265.4,
+              497.0
+            ],
+            [
+              -88.6,
+              -265.4,
+              637.0
+            ],
+            [
+              -245.4,
+              -370.3,
+              637.0
+            ]
+          ]
+        },
+        {
+          "u": 25,
+          "v": 17,
+          "load_g": 756,
+          "branch": "overtop",
+          "flight_J": 491.4488414701236,
+          "hover_J": 14747.615856256703,
+          "lb_J": 346.6337877340974,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -245.4,
+              -370.3,
+              637.0
+            ],
+            [
+              -254.8,
+              -389.9,
+              637.0
+            ]
+          ]
+        },
+        {
+          "u": 17,
+          "v": 6,
+          "load_g": 648,
+          "branch": "overtop",
+          "flight_J": 203.915869519856,
+          "hover_J": 13901.066611239266,
+          "lb_J": 150.55561139945937,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -254.8,
+              -389.9,
+              637.0
+            ],
+            [
+              -263.1,
+              -385.4,
+              637.0
+            ]
+          ]
+        },
+        {
+          "u": 6,
+          "v": 5,
+          "load_g": 562,
+          "branch": "overtop",
+          "flight_J": 134.4796862370827,
+          "hover_J": 13238.995557544564,
+          "lb_J": 103.0606166505942,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -263.1,
+              -385.4,
+              637.0
+            ],
+            [
+              -256.7,
+              -386.3,
+              637.0
+            ]
+          ]
+        },
+        {
+          "u": 5,
+          "v": 24,
+          "load_g": 493,
+          "branch": "overtop",
+          "flight_J": 174.33321540904754,
+          "hover_J": 12715.64099957039,
+          "lb_J": 137.73969758688807,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -256.7,
+              -386.3,
+              637.0
+            ],
+            [
+              -248.6,
+              -383.3,
+              637.0
+            ]
+          ]
+        },
+        {
+          "u": 24,
+          "v": 14,
+          "load_g": 423,
+          "branch": "overtop",
+          "flight_J": 28607.488324002526,
+          "hover_J": 12191.940859940662,
+          "lb_J": 15074.8345158807,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -248.6,
+              -383.3,
+              637.0
+            ],
+            [
+              -247.5,
+              -198.5,
+              637.0
+            ],
+            [
+              -247.5,
+              -198.5,
+              425.5
+            ]
+          ]
+        },
+        {
+          "u": 14,
+          "v": 22,
+          "load_g": 338,
+          "branch": "overtop",
+          "flight_J": 46.57014655425742,
+          "hover_J": 11565.96965897039,
+          "lb_J": 39.48117395140972,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -247.5,
+              -198.5,
+              425.5
+            ],
+            [
+              -249.3,
+              -196.8,
+              425.5
+            ]
+          ]
+        },
+        {
+          "u": 22,
+          "v": 9,
+          "load_g": 251,
+          "branch": "overtop",
+          "flight_J": 16897.040011395,
+          "hover_J": 10936.761724140062,
+          "lb_J": 12676.114771125074,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -249.3,
+              -196.8,
+              425.5
+            ],
+            [
+              -274.729,
+              -135.922,
+              425.5
+            ],
+            [
+              -439.4,
+              258.3,
+              270.0
+            ]
+          ]
+        },
+        {
+          "u": 9,
+          "v": 12,
+          "load_g": 181,
+          "branch": "overtop",
+          "flight_J": 11850.709984846597,
+          "hover_J": 10439.089476805626,
+          "lb_J": 6771.202209733648,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -439.4,
+              258.3,
+              270.0
+            ],
+            [
+              -568.9,
+              287.5,
+              270.0
+            ],
+            [
+              -568.9,
+              287.5,
+              175.0
+            ]
+          ]
+        },
+        {
+          "u": 12,
+          "v": 35,
+          "load_g": 81,
+          "branch": "overtop",
+          "flight_J": 12687.192614894422,
+          "hover_J": 8659.259853947378,
+          "lb_J": 10637.284271848,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -568.9,
+              287.5,
+              175.0
+            ],
+            [
+              -526.773,
+              331.666,
+              175.0
+            ],
+            [
+              -280.25,
+              590.12,
+              45.0
+            ]
+          ]
+        },
+        {
+          "u": 35,
+          "v": 0,
+          "load_g": 0,
+          "branch": "overtop",
+          "flight_J": 11856.232127246149,
+          "hover_J": 0.0,
+          "lb_J": 10417.506953859174,
+          "feasible": true,
+          "clearance_margin_m": 0.0,
+          "n_path_waypoints": 2,
+          "raw_branch": "direct",
+          "polyline_3d": [
+            [
+              -280.25,
+              590.12,
+              45.0
+            ],
+            [
+              -41.252,
+              86.864,
+              45.0
+            ],
+            [
+              0.0,
+              0.0,
+              10.0
+            ]
+          ]
+        }
+      ],
+      "flight_J": {
+        "direct": 0.0,
+        "overtop": 185772.7002441443,
+        "bypass": 0.0
+      },
+      "hover_J": 153426.8962348414,
+      "total_J": 339199.59647898574
+    },
+    "rho": -0.601,
+    "wclimb_kg_m": 612.3,
+    "climb_m": 627.0,
+    "zspan_m": 592.0,
+    "hover_kJ": 153.427,
+    "flight_kJ": {
+      "direct": 0.0,
+      "overtop": 185.773,
+      "bypass": 0.0
+    },
+    "total_kJ": 339.2,
+    "share_of_total": {
+      "hover": 45.2,
+      "direct": 0.0,
+      "overtop": 54.8,
+      "bypass": 0.0
+    },
+    "share_of_flight": {
+      "direct": 0.0,
+      "overtop": 100.0,
+      "bypass": 0.0
+    }
+  },
+  "d_kJ": 10.22,
+  "planar_cost_2D_J": 198190.4,
+  "planar_cost_3D_J": 210587.3
+}

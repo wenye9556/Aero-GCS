@@ -1,0 +1,1048 @@
+{
+  "margin_2d_m": 1.0,
+  "instances": {
+    "shanghai_lujiazui_10nodes.json": {
+      "customers": 10,
+      "snapped": 0,
+      "moves": []
+    },
+    "shanghai_lujiazui_120nodes.json": {
+      "customers": 119,
+      "snapped": 15,
+      "moves": [
+        {
+          "id": 58,
+          "old_xy": [
+            -161.0,
+            -150.8
+          ],
+          "new_xy": [
+            -160.013,
+            -142.879
+          ],
+          "z": 5.0,
+          "host_building": "BRG_328910842",
+          "host_height": 22.0,
+          "shift_m": 7.98
+        },
+        {
+          "id": 63,
+          "old_xy": [
+            -288.39,
+            -396.57
+          ],
+          "new_xy": [
+            -301.703,
+            -409.494
+          ],
+          "z": 183.28,
+          "host_building": "BLD_165792123",
+          "host_height": 632.0,
+          "shift_m": 18.55
+        },
+        {
+          "id": 64,
+          "old_xy": [
+            -248.0,
+            -368.39
+          ],
+          "new_xy": [
+            -218.845,
+            -370.756
+          ],
+          "z": 94.24,
+          "host_building": "BLD_165792123",
+          "host_height": 632.0,
+          "shift_m": 29.25
+        },
+        {
+          "id": 65,
+          "old_xy": [
+            -257.81,
+            -399.96
+          ],
+          "new_xy": [
+            -255.866,
+            -426.229
+          ],
+          "z": 543.56,
+          "host_building": "BLD_165792123",
+          "host_height": 632.0,
+          "shift_m": 26.34
+        },
+        {
+          "id": 72,
+          "old_xy": [
+            260.47,
+            -470.54
+          ],
+          "new_xy": [
+            261.748,
+            -473.813
+          ],
+          "z": 7.17,
+          "host_building": "BLD_956369939",
+          "host_height": 40.0,
+          "shift_m": 3.51
+        },
+        {
+          "id": 83,
+          "old_xy": [
+            568.25,
+            -153.0
+          ],
+          "new_xy": [
+            566.846,
+            -149.853
+          ],
+          "z": 5.49,
+          "host_building": "BLD_957019600",
+          "host_height": 40.0,
+          "shift_m": 3.45
+        },
+        {
+          "id": 92,
+          "old_xy": [
+            -463.64,
+            246.39
+          ],
+          "new_xy": [
+            -465.551,
+            244.598
+          ],
+          "z": 42.83,
+          "host_building": "BLD_447130389",
+          "host_height": 197.4,
+          "shift_m": 2.62
+        },
+        {
+          "id": 94,
+          "old_xy": [
+            -237.11,
+            -129.82
+          ],
+          "new_xy": [
+            -241.626,
+            -143.382
+          ],
+          "z": 6.19,
+          "host_building": "BRG_328910842",
+          "host_height": 22.0,
+          "shift_m": 14.29
+        },
+        {
+          "id": 101,
+          "old_xy": [
+            -433.6,
+            215.71
+          ],
+          "new_xy": [
+            -436.186,
+            213.285
+          ],
+          "z": 44.87,
+          "host_building": "BLD_447130389",
+          "host_height": 197.4,
+          "shift_m": 3.55
+        },
+        {
+          "id": 105,
+          "old_xy": [
+            236.16,
+            -31.98
+          ],
+          "new_xy": [
+            234.635,
+            -29.232
+          ],
+          "z": 41.66,
+          "host_building": "BLD_1274074066",
+          "host_height": 180.0,
+          "shift_m": 3.14
+        },
+        {
+          "id": 106,
+          "old_xy": [
+            -85.5,
+            -249.49
+          ],
+          "new_xy": [
+            -113.427,
+            -239.079
+          ],
+          "z": 474.89,
+          "host_building": "BLD_10691100",
+          "host_height": 492.0,
+          "shift_m": 29.8
+        },
+        {
+          "id": 110,
+          "old_xy": [
+            -221.19,
+            -138.6
+          ],
+          "new_xy": [
+            -224.664,
+            -149.031
+          ],
+          "z": 9.26,
+          "host_building": "BRG_328910842",
+          "host_height": 22.0,
+          "shift_m": 10.99
+        },
+        {
+          "id": 112,
+          "old_xy": [
+            141.35,
+            -15.37
+          ],
+          "new_xy": [
+            146.066,
+            -12.19
+          ],
+          "z": 13.86,
+          "host_building": "BLD_965047353",
+          "host_height": 40.0,
+          "shift_m": 5.69
+        },
+        {
+          "id": 114,
+          "old_xy": [
+            232.45,
+            -55.96
+          ],
+          "new_xy": [
+            225.189,
+            -52.757
+          ],
+          "z": 17.83,
+          "host_building": "BLD_1274074066",
+          "host_height": 180.0,
+          "shift_m": 7.94
+        },
+        {
+          "id": 115,
+          "old_xy": [
+            2.29,
+            -369.02
+          ],
+          "new_xy": [
+            -9.5,
+            -355.238
+          ],
+          "z": 5.81,
+          "host_building": "BLD_957451688",
+          "host_height": 40.0,
+          "shift_m": 18.14
+        }
+      ]
+    },
+    "shanghai_lujiazui_60nodes.json": {
+      "customers": 59,
+      "snapped": 1,
+      "moves": [
+        {
+          "id": 58,
+          "old_xy": [
+            -161.0,
+            -150.8
+          ],
+          "new_xy": [
+            -160.013,
+            -142.879
+          ],
+          "z": 5.0,
+          "host_building": "BRG_328910842",
+          "host_height": 22.0,
+          "shift_m": 7.98
+        }
+      ]
+    },
+    "shanghai_lujiazui_90nodes.json": {
+      "customers": 89,
+      "snapped": 5,
+      "moves": [
+        {
+          "id": 58,
+          "old_xy": [
+            -161.0,
+            -150.8
+          ],
+          "new_xy": [
+            -160.013,
+            -142.879
+          ],
+          "z": 5.0,
+          "host_building": "BRG_328910842",
+          "host_height": 22.0,
+          "shift_m": 7.98
+        },
+        {
+          "id": 61,
+          "old_xy": [
+            -232.83,
+            -411.51
+          ],
+          "new_xy": [
+            -230.187,
+            -421.325
+          ],
+          "z": 7.13,
+          "host_building": "BLD_165792123",
+          "host_height": 632.0,
+          "shift_m": 10.16
+        },
+        {
+          "id": 68,
+          "old_xy": [
+            -115.05,
+            -250.27
+          ],
+          "new_xy": [
+            -125.665,
+            -251.209
+          ],
+          "z": 434.46,
+          "host_building": "BLD_10691100",
+          "host_height": 492.0,
+          "shift_m": 10.66
+        },
+        {
+          "id": 80,
+          "old_xy": [
+            298.6,
+            346.95
+          ],
+          "new_xy": [
+            290.825,
+            344.343
+          ],
+          "z": 14.78,
+          "host_building": "BLD_958766052",
+          "host_height": 40.0,
+          "shift_m": 8.2
+        },
+        {
+          "id": 83,
+          "old_xy": [
+            3.64,
+            -380.2
+          ],
+          "new_xy": [
+            6.27,
+            -388.36
+          ],
+          "z": 12.88,
+          "host_building": "BLD_957451688",
+          "host_height": 40.0,
+          "shift_m": 8.57
+        }
+      ]
+    },
+    "shenzhen_futian_10nodes.json": {
+      "customers": 10,
+      "snapped": 0,
+      "moves": []
+    },
+    "shenzhen_futian_120nodes.json": {
+      "customers": 119,
+      "snapped": 6,
+      "moves": [
+        {
+          "id": 61,
+          "old_xy": [
+            -304.58,
+            71.8
+          ],
+          "new_xy": [
+            -289.059,
+            72.007
+          ],
+          "z": 18.49,
+          "host_building": "BLD_269974964",
+          "host_height": 100.0,
+          "shift_m": 15.52
+        },
+        {
+          "id": 65,
+          "old_xy": [
+            -229.81,
+            -487.45
+          ],
+          "new_xy": [
+            -188.338,
+            -440.446
+          ],
+          "z": 39.98,
+          "host_building": "BLD_780197214",
+          "host_height": 60.0,
+          "shift_m": 62.68
+        },
+        {
+          "id": 77,
+          "old_xy": [
+            -139.94,
+            -91.95
+          ],
+          "new_xy": [
+            -156.915,
+            -91.657
+          ],
+          "z": 3.19,
+          "host_building": "BLD_800275817",
+          "host_height": 24.0,
+          "shift_m": 16.98
+        },
+        {
+          "id": 80,
+          "old_xy": [
+            -247.11,
+            -557.89
+          ],
+          "new_xy": [
+            -252.954,
+            -630.28
+          ],
+          "z": 11.38,
+          "host_building": "BLD_146862823",
+          "host_height": 35.0,
+          "shift_m": 72.63
+        },
+        {
+          "id": 89,
+          "old_xy": [
+            -4.57,
+            -78.51
+          ],
+          "new_xy": [
+            5.011,
+            -78.428
+          ],
+          "z": 7.17,
+          "host_building": "BLD_800275816",
+          "host_height": 24.0,
+          "shift_m": 9.58
+        },
+        {
+          "id": 114,
+          "old_xy": [
+            -318.55,
+            -248.69
+          ],
+          "new_xy": [
+            -318.353,
+            -262.495
+          ],
+          "z": 15.79,
+          "host_building": "BLD_237818416",
+          "host_height": 87.5,
+          "shift_m": 13.81
+        }
+      ]
+    },
+    "shenzhen_futian_60nodes.json": {
+      "customers": 59,
+      "snapped": 0,
+      "moves": []
+    },
+    "shenzhen_futian_90nodes.json": {
+      "customers": 89,
+      "snapped": 9,
+      "moves": [
+        {
+          "id": 64,
+          "old_xy": [
+            -312.43,
+            -218.53
+          ],
+          "new_xy": [
+            -340.43,
+            -218.926
+          ],
+          "z": 16.02,
+          "host_building": "BLD_237818416",
+          "host_height": 87.5,
+          "shift_m": 28.0
+        },
+        {
+          "id": 66,
+          "old_xy": [
+            -305.34,
+            89.02
+          ],
+          "new_xy": [
+            -289.29,
+            89.234
+          ],
+          "z": 15.56,
+          "host_building": "BLD_269974964",
+          "host_height": 100.0,
+          "shift_m": 16.05
+        },
+        {
+          "id": 69,
+          "old_xy": [
+            269.01,
+            -14.79
+          ],
+          "new_xy": [
+            269.065,
+            -23.009
+          ],
+          "z": 43.52,
+          "host_building": "BLD_612997284",
+          "host_height": 253.6,
+          "shift_m": 8.22
+        },
+        {
+          "id": 75,
+          "old_xy": [
+            23.91,
+            -453.57
+          ],
+          "new_xy": [
+            14.076,
+            -370.286
+          ],
+          "z": 6.25,
+          "host_building": "BLD_146862823",
+          "host_height": 35.0,
+          "shift_m": 83.86
+        },
+        {
+          "id": 77,
+          "old_xy": [
+            -220.72,
+            -68.58
+          ],
+          "new_xy": [
+            -220.614,
+            -76.151
+          ],
+          "z": 7.56,
+          "host_building": "BLD_800275817",
+          "host_height": 24.0,
+          "shift_m": 7.57
+        },
+        {
+          "id": 78,
+          "old_xy": [
+            118.47,
+            -0.31
+          ],
+          "new_xy": [
+            126.896,
+            0.348
+          ],
+          "z": 5.55,
+          "host_building": "BLD_269978218",
+          "host_height": 40.0,
+          "shift_m": 8.45
+        },
+        {
+          "id": 85,
+          "old_xy": [
+            -328.59,
+            -81.19
+          ],
+          "new_xy": [
+            -334.285,
+            -81.268
+          ],
+          "z": 7.49,
+          "host_building": "BLD_800275817",
+          "host_height": 24.0,
+          "shift_m": 5.7
+        },
+        {
+          "id": 86,
+          "old_xy": [
+            39.2,
+            94.52
+          ],
+          "new_xy": [
+            24.487,
+            94.303
+          ],
+          "z": 30.69,
+          "host_building": "BLD_776141677",
+          "host_height": 195.0,
+          "shift_m": 14.71
+        },
+        {
+          "id": 89,
+          "old_xy": [
+            37.02,
+            -157.0
+          ],
+          "new_xy": [
+            13.212,
+            -171.297
+          ],
+          "z": 10.66,
+          "host_building": "BLD_193923327",
+          "host_height": 40.0,
+          "shift_m": 27.77
+        }
+      ]
+    },
+    "singapore_marinabay_10nodes.json": {
+      "customers": 10,
+      "snapped": 0,
+      "moves": []
+    },
+    "singapore_marinabay_120nodes.json": {
+      "customers": 119,
+      "snapped": 17,
+      "moves": [
+        {
+          "id": 60,
+          "old_xy": [
+            -425.79,
+            -299.02
+          ],
+          "new_xy": [
+            -419.211,
+            -291.711
+          ],
+          "z": 24.43,
+          "host_building": "BLD_1075230983",
+          "host_height": 245.0,
+          "shift_m": 9.83
+        },
+        {
+          "id": 61,
+          "old_xy": [
+            -97.2,
+            -382.68
+          ],
+          "new_xy": [
+            -147.084,
+            -353.207
+          ],
+          "z": 20.39,
+          "host_building": "BLD_728243729",
+          "host_height": 35.0,
+          "shift_m": 57.94
+        },
+        {
+          "id": 62,
+          "old_xy": [
+            -297.15,
+            60.29
+          ],
+          "new_xy": [
+            -293.769,
+            72.525
+          ],
+          "z": 11.34,
+          "host_building": "BLD_172915362",
+          "host_height": 65.0,
+          "shift_m": 12.69
+        },
+        {
+          "id": 64,
+          "old_xy": [
+            -298.39,
+            -189.16
+          ],
+          "new_xy": [
+            -295.335,
+            -191.135
+          ],
+          "z": 5.46,
+          "host_building": "BLD_47345006",
+          "host_height": 44.0,
+          "shift_m": 3.64
+        },
+        {
+          "id": 67,
+          "old_xy": [
+            -372.8,
+            -96.52
+          ],
+          "new_xy": [
+            -366.244,
+            -85.493
+          ],
+          "z": 52.56,
+          "host_building": "BLD_47345005",
+          "host_height": 87.5,
+          "shift_m": 12.83
+        },
+        {
+          "id": 70,
+          "old_xy": [
+            355.54,
+            -111.52
+          ],
+          "new_xy": [
+            317.2,
+            -77.478
+          ],
+          "z": 28.53,
+          "host_building": "BLD_827847269",
+          "host_height": 35.0,
+          "shift_m": 51.27
+        },
+        {
+          "id": 73,
+          "old_xy": [
+            527.78,
+            200.54
+          ],
+          "new_xy": [
+            526.028,
+            198.428
+          ],
+          "z": 11.52,
+          "host_building": "BLD_172014438",
+          "host_height": 40.0,
+          "shift_m": 2.74
+        },
+        {
+          "id": 78,
+          "old_xy": [
+            -391.77,
+            -436.9
+          ],
+          "new_xy": [
+            -382.834,
+            -422.735
+          ],
+          "z": 27.01,
+          "host_building": "BLD_407941834",
+          "host_height": 193.0,
+          "shift_m": 16.75
+        },
+        {
+          "id": 82,
+          "old_xy": [
+            -42.73,
+            -422.64
+          ],
+          "new_xy": [
+            -7.476,
+            -445.922
+          ],
+          "z": 22.33,
+          "host_building": "BLD_728243729",
+          "host_height": 35.0,
+          "shift_m": 42.25
+        },
+        {
+          "id": 85,
+          "old_xy": [
+            -325.59,
+            -9.57
+          ],
+          "new_xy": [
+            -322.252,
+            -14.218
+          ],
+          "z": 193.9,
+          "host_building": "BLD_172915346",
+          "host_height": 242.0,
+          "shift_m": 5.72
+        },
+        {
+          "id": 87,
+          "old_xy": [
+            -487.44,
+            -132.29
+          ],
+          "new_xy": [
+            -475.019,
+            -140.145
+          ],
+          "z": 11.59,
+          "host_building": "BLD_424896147",
+          "host_height": 180.0,
+          "shift_m": 14.7
+        },
+        {
+          "id": 89,
+          "old_xy": [
+            -160.52,
+            -396.89
+          ],
+          "new_xy": [
+            -169.862,
+            -391.459
+          ],
+          "z": 23.72,
+          "host_building": "BLD_728243729",
+          "host_height": 35.0,
+          "shift_m": 10.81
+        },
+        {
+          "id": 95,
+          "old_xy": [
+            -279.99,
+            330.89
+          ],
+          "new_xy": [
+            -291.294,
+            325.444
+          ],
+          "z": 21.29,
+          "host_building": "BLD_325793730",
+          "host_height": 175.0,
+          "shift_m": 12.55
+        },
+        {
+          "id": 97,
+          "old_xy": [
+            -478.4,
+            178.28
+          ],
+          "new_xy": [
+            -466.739,
+            168.679
+          ],
+          "z": 9.35,
+          "host_building": "BLD_407705559",
+          "host_height": 209.0,
+          "shift_m": 15.11
+        },
+        {
+          "id": 106,
+          "old_xy": [
+            -345.82,
+            -377.01
+          ],
+          "new_xy": [
+            -334.179,
+            -359.11
+          ],
+          "z": 44.05,
+          "host_building": "BLD_1075230982",
+          "host_height": 80.0,
+          "shift_m": 21.35
+        },
+        {
+          "id": 113,
+          "old_xy": [
+            -311.32,
+            228.68
+          ],
+          "new_xy": [
+            -318.097,
+            242.841
+          ],
+          "z": 98.82,
+          "host_building": "BLD_406900505",
+          "host_height": 148.0,
+          "shift_m": 15.7
+        },
+        {
+          "id": 114,
+          "old_xy": [
+            -437.21,
+            201.17
+          ],
+          "new_xy": [
+            -436.549,
+            208.637
+          ],
+          "z": 30.35,
+          "host_building": "BLD_325793773",
+          "host_height": 283.0,
+          "shift_m": 7.5
+        }
+      ]
+    },
+    "singapore_marinabay_60nodes.json": {
+      "customers": 59,
+      "snapped": 0,
+      "moves": []
+    },
+    "singapore_marinabay_90nodes.json": {
+      "customers": 89,
+      "snapped": 12,
+      "moves": [
+        {
+          "id": 60,
+          "old_xy": [
+            -107.8,
+            -447.62
+          ],
+          "new_xy": [
+            -113.754,
+            -456.757
+          ],
+          "z": 20.86,
+          "host_building": "BLD_728243729",
+          "host_height": 35.0,
+          "shift_m": 10.91
+        },
+        {
+          "id": 61,
+          "old_xy": [
+            377.88,
+            -58.08
+          ],
+          "new_xy": [
+            351.547,
+            -37.721
+          ],
+          "z": 21.93,
+          "host_building": "BLD_1056849313",
+          "host_height": 25.0,
+          "shift_m": 33.29
+        },
+        {
+          "id": 65,
+          "old_xy": [
+            -453.77,
+            32.99
+          ],
+          "new_xy": [
+            -431.172,
+            37.384
+          ],
+          "z": 6.6,
+          "host_building": "BLD_171999304",
+          "host_height": 43.0,
+          "shift_m": 23.02
+        },
+        {
+          "id": 66,
+          "old_xy": [
+            442.49,
+            -72.07
+          ],
+          "new_xy": [
+            455.025,
+            -80.924
+          ],
+          "z": 27.35,
+          "host_building": "BLD_827847277",
+          "host_height": 29.0,
+          "shift_m": 15.35
+        },
+        {
+          "id": 67,
+          "old_xy": [
+            -329.35,
+            -275.19
+          ],
+          "new_xy": [
+            -315.43,
+            -266.574
+          ],
+          "z": 7.44,
+          "host_building": "BLD_1035284763",
+          "host_height": 22.0,
+          "shift_m": 16.37
+        },
+        {
+          "id": 68,
+          "old_xy": [
+            -221.7,
+            359.28
+          ],
+          "new_xy": [
+            -253.603,
+            352.114
+          ],
+          "z": 26.24,
+          "host_building": "BLD_407926385",
+          "host_height": 36.0,
+          "shift_m": 32.7
+        },
+        {
+          "id": 69,
+          "old_xy": [
+            -52.74,
+            -450.48
+          ],
+          "new_xy": [
+            -28.609,
+            -464.465
+          ],
+          "z": 242.3,
+          "host_building": "BLD_116905041",
+          "host_height": 245.0,
+          "shift_m": 27.89
+        },
+        {
+          "id": 71,
+          "old_xy": [
+            13.63,
+            -382.41
+          ],
+          "new_xy": [
+            28.14,
+            -391.993
+          ],
+          "z": 36.96,
+          "host_building": "BLD_116905045",
+          "host_height": 245.0,
+          "shift_m": 17.39
+        },
+        {
+          "id": 82,
+          "old_xy": [
+            -289.79,
+            303.0
+          ],
+          "new_xy": [
+            -285.0,
+            305.363
+          ],
+          "z": 26.75,
+          "host_building": "BLD_172916312",
+          "host_height": 168.0,
+          "shift_m": 5.34
+        },
+        {
+          "id": 84,
+          "old_xy": [
+            -346.47,
+            27.78
+          ],
+          "new_xy": [
+            -381.412,
+            29.913
+          ],
+          "z": 8.45,
+          "host_building": "BLD_46595387",
+          "host_height": 245.0,
+          "shift_m": 35.01
+        },
+        {
+          "id": 85,
+          "old_xy": [
+            -243.23,
+            235.15
+          ],
+          "new_xy": [
+            -238.741,
+            249.882
+          ],
+          "z": 57.91,
+          "host_building": "BLD_46595384",
+          "host_height": 95.0,
+          "shift_m": 15.4
+        },
+        {
+          "id": 89,
+          "old_xy": [
+            -413.17,
+            262.26
+          ],
+          "new_xy": [
+            -405.241,
+            261.115
+          ],
+          "z": 27.11,
+          "host_building": "BLD_1075244650",
+          "host_height": 128.0,
+          "shift_m": 8.01
+        }
+      ]
+    }
+  },
+  "total_snapped": 65
+}

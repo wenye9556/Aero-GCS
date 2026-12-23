@@ -1,0 +1,15 @@
+{
+  "cell": "sg_60",
+  "timelimit_s": 500.0,
+  "wall_s": 500.1,
+  "status": 9,
+  "solutions": 0,
+  "gurobi_obj_kJ": null,
+  "gurobi_bound_kJ": 798.969,
+  "gurobi_gap_pct": null,
+  "our_LB_kJ": 1020.8135,
+  "our_UB_kJ": 1049.1324,
+  "our_gap_pct": 2.6993,
+  "certified_gap_of_gurobi_pct": null,
+  "our_fields_source": "ablation4_post.json arms.M4 (seed 42, 21-anchor online-planner grid, current code)"
+}

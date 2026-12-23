@@ -1,0 +1,6 @@
+LEG sh_90  seed=42 M1: LB=1582.87 UB=1697.31 gap=6.74%
+LEG sh_90  seed=42 M2: LB=1582.87 UB=1697.31 gap=6.74%
+LEG sh_90  seed=42 M3: LB=1582.87 UB=1681.12 gap=5.84%
+LEG sh_90  seed=42 M4: LB=1582.87 UB=1681.12 gap=5.84%
+LEG sh_90  seed=42 times: base=1005s cert_post=21s kernel=501s sites=19 cert_gain=0.00 kJ kernel_gain=16.20 kJ
+saved -> D:\project_2_uav_continuous_height\results\logs\ablation4_post_sh_90.json

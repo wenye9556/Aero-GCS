@@ -1,0 +1,490 @@
+{
+  "protocol": {
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "arms": [
+      "M1",
+      "M2",
+      "M3",
+      "M4"
+    ],
+    "metric": "certified gap (%) per cell/arm, mean and range across seeds"
+  },
+  "cells": {
+    "sg_120": {
+      "M1": {
+        "gap_mean_pct": 5.1483,
+        "gap_min_pct": 3.4695,
+        "gap_max_pct": 6.2626,
+        "gap_values_pct": [
+          5.7128,
+          6.2626,
+          3.4695
+        ],
+        "lb_mean_kJ": 1953.288,
+        "ub_mean_kJ": 2059.52
+      },
+      "M2": {
+        "gap_mean_pct": 5.1483,
+        "gap_min_pct": 3.4695,
+        "gap_max_pct": 6.2626,
+        "gap_values_pct": [
+          5.7128,
+          6.2626,
+          3.4695
+        ],
+        "lb_mean_kJ": 1953.288,
+        "ub_mean_kJ": 2059.52
+      },
+      "M3": {
+        "gap_mean_pct": 3.8079,
+        "gap_min_pct": 3.0739,
+        "gap_max_pct": 4.355,
+        "gap_values_pct": [
+          4.355,
+          3.9947,
+          3.0739
+        ],
+        "lb_mean_kJ": 1953.288,
+        "ub_mean_kJ": 2030.618
+      },
+      "M4": {
+        "gap_mean_pct": 3.8079,
+        "gap_min_pct": 3.0739,
+        "gap_max_pct": 4.355,
+        "gap_values_pct": [
+          4.355,
+          3.9947,
+          3.0739
+        ],
+        "lb_mean_kJ": 1953.288,
+        "ub_mean_kJ": 2030.618
+      }
+    },
+    "sg_60": {
+      "M1": {
+        "gap_mean_pct": 4.3632,
+        "gap_min_pct": 3.9856,
+        "gap_max_pct": 4.9181,
+        "gap_values_pct": [
+          4.9181,
+          3.9856,
+          4.1859
+        ],
+        "lb_mean_kJ": 1008.937,
+        "ub_mean_kJ": 1054.992
+      },
+      "M2": {
+        "gap_mean_pct": 3.3923,
+        "gap_min_pct": 2.9845,
+        "gap_max_pct": 3.9882,
+        "gap_values_pct": [
+          3.9882,
+          2.9845,
+          3.2041
+        ],
+        "lb_mean_kJ": 1019.179,
+        "ub_mean_kJ": 1054.992
+      },
+      "M3": {
+        "gap_mean_pct": 3.9153,
+        "gap_min_pct": 3.6417,
+        "gap_max_pct": 4.1859,
+        "gap_values_pct": [
+          3.6417,
+          3.9182,
+          4.1859
+        ],
+        "lb_mean_kJ": 1008.937,
+        "ub_mean_kJ": 1050.051
+      },
+      "M4": {
+        "gap_mean_pct": 2.9399,
+        "gap_min_pct": 2.6993,
+        "gap_max_pct": 3.2041,
+        "gap_values_pct": [
+          2.6993,
+          2.9163,
+          3.2041
+        ],
+        "lb_mean_kJ": 1019.179,
+        "ub_mean_kJ": 1050.051
+      }
+    },
+    "sg_90": {
+      "M1": {
+        "gap_mean_pct": 5.3754,
+        "gap_min_pct": 4.7725,
+        "gap_max_pct": 6.199,
+        "gap_values_pct": [
+          5.1548,
+          6.199,
+          4.7725
+        ],
+        "lb_mean_kJ": 1443.036,
+        "ub_mean_kJ": 1524.943
+      },
+      "M2": {
+        "gap_mean_pct": 5.3754,
+        "gap_min_pct": 4.7725,
+        "gap_max_pct": 6.199,
+        "gap_values_pct": [
+          5.1548,
+          6.199,
+          4.7725
+        ],
+        "lb_mean_kJ": 1443.036,
+        "ub_mean_kJ": 1524.943
+      },
+      "M3": {
+        "gap_mean_pct": 4.8927,
+        "gap_min_pct": 4.1192,
+        "gap_max_pct": 5.9792,
+        "gap_values_pct": [
+          4.1192,
+          5.9792,
+          4.5796
+        ],
+        "lb_mean_kJ": 1443.036,
+        "ub_mean_kJ": 1517.183
+      },
+      "M4": {
+        "gap_mean_pct": 4.8927,
+        "gap_min_pct": 4.1192,
+        "gap_max_pct": 5.9792,
+        "gap_values_pct": [
+          4.1192,
+          5.9792,
+          4.5796
+        ],
+        "lb_mean_kJ": 1443.036,
+        "ub_mean_kJ": 1517.183
+      }
+    },
+    "sh_120": {
+      "M1": {
+        "gap_mean_pct": 9.0657,
+        "gap_min_pct": 6.946,
+        "gap_max_pct": 10.2094,
+        "gap_values_pct": [
+          10.0416,
+          6.946,
+          10.2094
+        ],
+        "lb_mean_kJ": 1991.166,
+        "ub_mean_kJ": 2189.846
+      },
+      "M2": {
+        "gap_mean_pct": 9.0657,
+        "gap_min_pct": 6.946,
+        "gap_max_pct": 10.2094,
+        "gap_values_pct": [
+          10.0416,
+          6.946,
+          10.2094
+        ],
+        "lb_mean_kJ": 1991.166,
+        "ub_mean_kJ": 2189.846
+      },
+      "M3": {
+        "gap_mean_pct": 7.0132,
+        "gap_min_pct": 5.2069,
+        "gap_max_pct": 8.4655,
+        "gap_values_pct": [
+          7.3673,
+          5.2069,
+          8.4655
+        ],
+        "lb_mean_kJ": 1991.166,
+        "ub_mean_kJ": 2141.394
+      },
+      "M4": {
+        "gap_mean_pct": 7.0132,
+        "gap_min_pct": 5.2069,
+        "gap_max_pct": 8.4655,
+        "gap_values_pct": [
+          7.3673,
+          5.2069,
+          8.4655
+        ],
+        "lb_mean_kJ": 1991.166,
+        "ub_mean_kJ": 2141.394
+      }
+    },
+    "sh_60": {
+      "M1": {
+        "gap_mean_pct": 12.5509,
+        "gap_min_pct": 11.138,
+        "gap_max_pct": 13.7624,
+        "gap_values_pct": [
+          13.7624,
+          12.7524,
+          11.138
+        ],
+        "lb_mean_kJ": 1026.047,
+        "ub_mean_kJ": 1173.27
+      },
+      "M2": {
+        "gap_mean_pct": 11.3966,
+        "gap_min_pct": 9.9893,
+        "gap_max_pct": 12.7524,
+        "gap_values_pct": [
+          11.4482,
+          12.7524,
+          9.9893
+        ],
+        "lb_mean_kJ": 1039.491,
+        "ub_mean_kJ": 1173.27
+      },
+      "M3": {
+        "gap_mean_pct": 11.774,
+        "gap_min_pct": 9.4822,
+        "gap_max_pct": 13.7624,
+        "gap_values_pct": [
+          13.7624,
+          12.0774,
+          9.4822
+        ],
+        "lb_mean_kJ": 1026.047,
+        "ub_mean_kJ": 1163.088
+      },
+      "M4": {
+        "gap_mean_pct": 10.6126,
+        "gap_min_pct": 8.3121,
+        "gap_max_pct": 12.0774,
+        "gap_values_pct": [
+          11.4482,
+          12.0774,
+          8.3121
+        ],
+        "lb_mean_kJ": 1039.491,
+        "ub_mean_kJ": 1163.088
+      }
+    },
+    "sh_90": {
+      "M1": {
+        "gap_mean_pct": 9.178,
+        "gap_min_pct": 6.7424,
+        "gap_max_pct": 10.5191,
+        "gap_values_pct": [
+          6.7424,
+          10.2724,
+          10.5191
+        ],
+        "lb_mean_kJ": 1580.628,
+        "ub_mean_kJ": 1740.948
+      },
+      "M2": {
+        "gap_mean_pct": 9.178,
+        "gap_min_pct": 6.7424,
+        "gap_max_pct": 10.5191,
+        "gap_values_pct": [
+          6.7424,
+          10.2724,
+          10.5191
+        ],
+        "lb_mean_kJ": 1580.628,
+        "ub_mean_kJ": 1740.948
+      },
+      "M3": {
+        "gap_mean_pct": 8.3279,
+        "gap_min_pct": 5.8439,
+        "gap_max_pct": 9.9051,
+        "gap_values_pct": [
+          5.8439,
+          9.9051,
+          9.2347
+        ],
+        "lb_mean_kJ": 1580.628,
+        "ub_mean_kJ": 1724.817
+      },
+      "M4": {
+        "gap_mean_pct": 8.3279,
+        "gap_min_pct": 5.8439,
+        "gap_max_pct": 9.9051,
+        "gap_values_pct": [
+          5.8439,
+          9.9051,
+          9.2347
+        ],
+        "lb_mean_kJ": 1580.628,
+        "ub_mean_kJ": 1724.817
+      }
+    },
+    "sz_120": {
+      "M1": {
+        "gap_mean_pct": 6.1935,
+        "gap_min_pct": 5.2568,
+        "gap_max_pct": 7.2993,
+        "gap_values_pct": [
+          6.0243,
+          5.2568,
+          7.2993
+        ],
+        "lb_mean_kJ": 1946.834,
+        "ub_mean_kJ": 2075.434
+      },
+      "M2": {
+        "gap_mean_pct": 6.1935,
+        "gap_min_pct": 5.2568,
+        "gap_max_pct": 7.2993,
+        "gap_values_pct": [
+          6.0243,
+          5.2568,
+          7.2993
+        ],
+        "lb_mean_kJ": 1946.834,
+        "ub_mean_kJ": 2075.434
+      },
+      "M3": {
+        "gap_mean_pct": 5.401,
+        "gap_min_pct": 4.4036,
+        "gap_max_pct": 7.231,
+        "gap_values_pct": [
+          4.5684,
+          4.4036,
+          7.231
+        ],
+        "lb_mean_kJ": 1946.834,
+        "ub_mean_kJ": 2058.21
+      },
+      "M4": {
+        "gap_mean_pct": 5.401,
+        "gap_min_pct": 4.4036,
+        "gap_max_pct": 7.231,
+        "gap_values_pct": [
+          4.5684,
+          4.4036,
+          7.231
+        ],
+        "lb_mean_kJ": 1946.834,
+        "ub_mean_kJ": 2058.21
+      }
+    },
+    "sz_60": {
+      "M1": {
+        "gap_mean_pct": 11.5022,
+        "gap_min_pct": 9.0827,
+        "gap_max_pct": 15.011,
+        "gap_values_pct": [
+          15.011,
+          9.0827,
+          10.413
+        ],
+        "lb_mean_kJ": 1022.479,
+        "ub_mean_kJ": 1155.75
+      },
+      "M2": {
+        "gap_mean_pct": 8.4565,
+        "gap_min_pct": 5.4238,
+        "gap_max_pct": 11.9091,
+        "gap_values_pct": [
+          11.9091,
+          5.4238,
+          8.0365
+        ],
+        "lb_mean_kJ": 1057.632,
+        "ub_mean_kJ": 1155.75
+      },
+      "M3": {
+        "gap_mean_pct": 10.5221,
+        "gap_min_pct": 8.7076,
+        "gap_max_pct": 13.7759,
+        "gap_values_pct": [
+          13.7759,
+          9.0827,
+          8.7076
+        ],
+        "lb_mean_kJ": 1022.479,
+        "ub_mean_kJ": 1142.932
+      },
+      "M4": {
+        "gap_mean_pct": 7.4462,
+        "gap_min_pct": 5.4238,
+        "gap_max_pct": 10.629,
+        "gap_values_pct": [
+          10.629,
+          5.4238,
+          6.2859
+        ],
+        "lb_mean_kJ": 1057.632,
+        "ub_mean_kJ": 1142.932
+      }
+    },
+    "sz_90": {
+      "M1": {
+        "gap_mean_pct": 6.6774,
+        "gap_min_pct": 5.3289,
+        "gap_max_pct": 7.6252,
+        "gap_values_pct": [
+          7.0782,
+          7.6252,
+          5.3289
+        ],
+        "lb_mean_kJ": 1517.446,
+        "ub_mean_kJ": 1626.107
+      },
+      "M2": {
+        "gap_mean_pct": 6.6774,
+        "gap_min_pct": 5.3289,
+        "gap_max_pct": 7.6252,
+        "gap_values_pct": [
+          7.0782,
+          7.6252,
+          5.3289
+        ],
+        "lb_mean_kJ": 1517.446,
+        "ub_mean_kJ": 1626.107
+      },
+      "M3": {
+        "gap_mean_pct": 6.0583,
+        "gap_min_pct": 5.2005,
+        "gap_max_pct": 6.517,
+        "gap_values_pct": [
+          6.4575,
+          6.517,
+          5.2005
+        ],
+        "lb_mean_kJ": 1517.446,
+        "ub_mean_kJ": 1615.317
+      },
+      "M4": {
+        "gap_mean_pct": 6.0583,
+        "gap_min_pct": 5.2005,
+        "gap_max_pct": 6.517,
+        "gap_values_pct": [
+          6.4575,
+          6.517,
+          5.2005
+        ],
+        "lb_mean_kJ": 1517.446,
+        "ub_mean_kJ": 1615.317
+      }
+    }
+  },
+  "overall": {
+    "M1": {
+      "gap_mean_pct": 7.7838,
+      "gap_max_pct": 15.011,
+      "n": 27
+    },
+    "M2": {
+      "gap_mean_pct": 7.2093,
+      "gap_max_pct": 12.7524,
+      "n": 27
+    },
+    "M3": {
+      "gap_mean_pct": 6.8569,
+      "gap_max_pct": 13.7759,
+      "n": 27
+    },
+    "M4": {
+      "gap_mean_pct": 6.2777,
+      "gap_max_pct": 12.0774,
+      "n": 27
+    }
+  }
+}
