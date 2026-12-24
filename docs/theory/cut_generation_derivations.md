@@ -271,26 +271,19 @@ numerical infeasibility of a restricted column pool.
 
 ## 4. Obstacle-disjunctive branch cuts for continuous-path lower bounds
 
-For a blocked arc `(a,b)` and a blocking inflated footprint `P_b^oplus` with roof
-threshold `H_b=z_b^roof+h_safe`, every feasible continuous trajectory satisfies
-the disjunction:
+For a blocked arc `(a,b)` and a blocking building `b`, let `P_b` be a polygonal
+footprint contained in the true Euclidean `d_safe` offset of the solid footprint
+(the implementation uses the raw solid footprint, which is always such a subset),
+and let `H_b = z_b + z_safe` be its roof-clearance height.  Every model-feasible
+continuous trajectory satisfies either (L) its horizontal projection avoids
+`int(P_b)`, or (O) it enters `int(P_b)`, in which case clearance forces
+`z >= H_b` at some transit point.  Vertical speeds avoid the VRS dead-band
+`v_z in [-3,-0.5] cup {0} cup [0.5,6]` m/s a.e., so the time axis partitions into
+the three vertical-velocity branches.
 
-(L) its horizontal projection never enters `int(P_b^oplus)`, or
-(O) it enters `int(P_b^oplus)`, in which case `z(s) >= H_b` at some point.
-
-Trajectory feasibility here is the model's: vertical speeds avoid the
-vortex-ring-state dead-band, `v_z in [-3,-0.5] cup {0} cup [0.5,6]` m/s a.e.,
-which makes the time axis partition exhaustively into the three branches
-below; and clearance is defined against the `d_safe`-inflated footprints, so a
-trajectory threading the safety annulus below the roof is model-infeasible
-(the disjunction is exhaustive within the model).  The upper-bound spline
-integrator may cross the dead-band numerically; that is a UB-channel artifact
-and does not affect this LB construction.
-
-For a branch with horizontal lower bound `d_min`, net altitude change `dz`,
-and optional mandatory upward/downward displacement `(cr,dr)`, introduce branch
-integrals `T_r, L_r, Z_r` over the three vertical-velocity branches
-(`v_z in [0.5,6]`, `v_z=0`, `v_z in [-3,-0.5]`).  The LP
+For a branch with horizontal lower bound `d_min`, net altitude change `dz`, and
+mandatory total ascent/descent `(cr,dr)`, the branch integrals `T_r, L_r, Z_r`
+satisfy
 
 ```
 min e_-+e_0+e_+
@@ -300,44 +293,46 @@ s.t. L_r <= 15 T_r,
      Z_-+Z_+ = dz,
      L_-+L_0+L_+ >= d_min,
      Z_+ >= cr, Z_- <= -dr             (when a peak is imposed),
-     e_r >= a L_r + c Z_r + beta T_r    for every certified 20-plane row
-                                        (the v_z=0 branch carries no Z
-                                        variable: the c-term vanishes),
+     e_r >= a L_r + c Z_r + beta T_r    for every certified W-cell branch plane,
      T,L >= 0, e_r >= 0
 ```
 
-is a valid relaxation of every trajectory in the branch: its branch integrals
-are feasible and its energy is at least the LP optimum, because every certified
-plane satisfies `P_BEMT(vh,vz,W) >= a vh + c vz + beta` on the certified domain.
-For the lateral branch use `d_min = D_b`, the shortest path outside
-`P_b^oplus` (infinite if either endpoint is strictly inside `P_b^oplus`); for
-the overtop branch use `d_min = d_xy`, `cr=max(0,H_b-z_a)`, `dr=max(0,H_b-z_b)`.
-Then
+This is a valid relaxation because every plane satisfies
+`P_BEMT(v_h,v_z,W) >= a v_h + c v_z + beta` pointwise on the applicable branch
+and weight cell.  Planes are generated per weight cell `[w_q, w_q+0.5]` and
+branch, with intercepts certified by outward-rounded one-dimensional interval
+branch-and-bound (Theorem S1); monotonicity of `P_BEMT` in `W` makes the cell
+valid.  The LP uses `sum L_r >= d_min` (never equality, because real paths may
+be longer than their displacement lower bound).
 
-```
-LB_b = min( LB_lat(b), LB_over(b) ),
-LB_obstacle = max( LB_base, max_{b in blockers} LB_b )
-```
+Two valid obstacle layers are combined by taking a maximum:
 
-is a valid lower bound for every continuous trajectory on the arc: one must
-choose a single branch for each blocking building (minimum), and every blocking
-building individually gives a valid lower bound (maximum, not sum, because the
-same climb cannot be charged twice across obstacles).  The implementation uses
-the certified 20-plane envelope for a strict guarantee and falls back to the
-plain affine bound on LP failure.
+1. **Single-obstacle disjunction.** For each `b`, `min(LB_lat(b), LB_over(b))`
+   is valid for every trajectory, where `LB_lat` uses the geodesic outside `P_b`
+   and `LB_over` imposes peak climb/descent to `H_b`.  Endpoint-forced buildings
+   (whose solid footprint lies within `d_safe` of an endpoint) use the overtop
+   branch only when `d_xy > 0`.
+2. **Height-threshold disjunction.** For each critical roof height `h`, every
+   trajectory either avoids the union of footprints with `H_b > h` or reaches
+   at least the maximum roof clearance at or below `h`.  The lateral length is
+   the exact visibility-graph geodesic around the union boundary (including
+   edge-intersection vertices), and only `m+1` height thresholds are needed
+   instead of `2^m` obstacle subsets.  The minimum over `h` is valid for every
+   trajectory; the base bound and the single-obstacle maximum are taken as
+   additional valid floors.
 
-Applied to the 10-customer universal validation (`build_obstacle_lower_bound_grid`
-in `online.py`, reproducible via `scripts/verify_universal_lb.py`), the
-obstacle-cut grid improves the universal lower bounds from the obstacle-blind
-affine values `172.648 / 146.088 / 227.974 kJ` to `173.966 / 203.165 /
-236.313 kJ` for SG/SZ/SH (gains `1.318 / 57.077 / 8.339 kJ`) while remaining
-below the exact optima (`237.575 / 257.313 / 294.674 kJ`).  All six base/cut
-values satisfy the required `LB <= opt_exact` bracket in
-`results/logs/universal_lb_validation.json`.  On the deterministic 108-query
-60-node arc sample the same two grids give a positive cut gain on 84 queries
-(mean `+4.87%`, maximum `+19.01%`), with every cut bound satisfying
-`affine <= cut <= minimum observed feasible planner flight energy`
-(`scripts/run_obstacle_cut_ablation.py`, `results/logs/obstacle_cut_ablation.json`).
+The implementation caches per-arc obstacle geometry (`_universal_spec`), uses
+exact float cache keys, and falls back to the obstacle-blind bound on any LP or
+geometry failure.  Applied to the 10-customer validation
+(`results/logs/universal_lb_validation.json`), the obstacle-cut grid raises the
+obstacle-blind W-adaptive bounds from `179.296 / 149.611 / 253.318 kJ` to
+`180.257 / 213.239 / 256.492 kJ` for SG/SZ/SH (gains `0.961 / 63.628 / 3.174 kJ`),
+remaining below the exact planner-model optima `237.575 / 257.313 / 294.674 kJ`
+(gaps `24.1% / 17.1% / 13.0%`).  On the deterministic 108-query 60-node arc sample
+the same two grids improve 57 queries (mean `+2.70%`, maximum `+24.72%`), with
+every cut bound satisfying `affine <= cut <= minimum observed feasible planner
+flight energy` (`scripts/run_obstacle_cut_ablation.py`,
+`results/logs/obstacle_cut_ablation.json`).
 
 ## 5. Why a generic s-t min-cut is not used as an energy bound
 

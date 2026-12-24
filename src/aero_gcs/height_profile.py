@@ -1084,62 +1084,136 @@ def _solve_lp_on_grid(s: np.ndarray, h_nodes: np.ndarray,
         bounds.append((0.0, None))
 
     K = envelope.n_lines
-    n_rows = 2 * N + N * K
-    rows: List[np.ndarray] = []
-    cols: List[np.ndarray] = []
-    data: List[np.ndarray] = []
-    rhs = np.empty(n_rows, dtype=float)
-    row = 0
-    ii = np.arange(N, dtype=int)
-
-    # Slope lower bound: z_{i+1} - z_i >= r_min * ds_i
-    #   <=> z_i - z_{i+1} <= -r_min * ds_i
-    rows.append(row + ii)
-    cols.append(ii)
-    data.append(np.ones(N, dtype=float))
-    rows.append(row + ii)
-    cols.append(ii + 1)
-    data.append(-np.ones(N, dtype=float))
-    rhs[row:row + N] = -envelope.r_min * ds
-    row += N
-
-    # Slope upper bound: z_{i+1} - z_i <= r_max * ds_i
-    rows.append(row + ii)
-    cols.append(ii + 1)
-    data.append(np.ones(N, dtype=float))
-    rows.append(row + ii)
-    cols.append(ii)
-    data.append(-np.ones(N, dtype=float))
-    rhs[row:row + N] = envelope.r_max * ds
-    row += N
-
-    # Epigraph constraints:
-    #   a_j * (z_{i+1}-z_i) + b_j * ds_i <= ds_i * t_i
-    #   <=> a_j z_{i+1} - a_j z_i - ds_i t_i <= -b_j ds_i
     a_lines = envelope.line_slopes
     b_lines = envelope.line_intercepts
-    for i in range(N):
-        r0 = row + i * K
-        r_idx = np.arange(r0, r0 + K, dtype=int)
-        rows.append(r_idx)
-        cols.append(np.full(K, i + 1, dtype=int))
-        data.append(a_lines)
-        rows.append(r_idx)
-        cols.append(np.full(K, i, dtype=int))
-        data.append(-a_lines)
-        rows.append(r_idx)
-        cols.append(np.full(K, n_z + i, dtype=int))
-        data.append(np.full(K, -ds[i], dtype=float))
-        rhs[r0:r0 + K] = -b_lines * ds[i]
-    row += N * K
+    ii = np.arange(N, dtype=int)
 
-    A = coo_matrix(
-        (np.concatenate(data), (np.concatenate(rows), np.concatenate(cols))),
-        shape=(n_rows, V),
-    ).tocsc()
+    def _solve_with_lines(sel: Sequence[int]):
+        Ksel = len(sel)
+        sel_arr = np.asarray(sel, dtype=int)
+        a_sel = a_lines[sel_arr]
+        b_sel = b_lines[sel_arr]
+        n_rows = 2 * N + N * Ksel
+        rows: List[np.ndarray] = []
+        cols: List[np.ndarray] = []
+        data: List[np.ndarray] = []
+        rhs = np.empty(n_rows, dtype=float)
+        row = 0
+        # Slope lower bound: z_{i+1} - z_i >= r_min * ds_i
+        rows.append(row + ii)
+        cols.append(ii)
+        data.append(np.ones(N, dtype=float))
+        rows.append(row + ii)
+        cols.append(ii + 1)
+        data.append(-np.ones(N, dtype=float))
+        rhs[row:row + N] = -envelope.r_min * ds
+        row += N
+        # Slope upper bound: z_{i+1} - z_i <= r_max * ds_i
+        rows.append(row + ii)
+        cols.append(ii + 1)
+        data.append(np.ones(N, dtype=float))
+        rows.append(row + ii)
+        cols.append(ii)
+        data.append(-np.ones(N, dtype=float))
+        rhs[row:row + N] = envelope.r_max * ds
+        row += N
+        # Epigraph constraints for the selected affine pieces:
+        #   a_j * (z_{i+1}-z_i) + b_j * ds_i <= ds_i * t_i
+        for i in range(N):
+            r0 = row + i * Ksel
+            r_idx = np.arange(r0, r0 + Ksel, dtype=int)
+            rows.append(r_idx)
+            cols.append(np.full(Ksel, i + 1, dtype=int))
+            data.append(a_sel)
+            rows.append(r_idx)
+            cols.append(np.full(Ksel, i, dtype=int))
+            data.append(-a_sel)
+            rows.append(r_idx)
+            cols.append(np.full(Ksel, n_z + i, dtype=int))
+            data.append(np.full(Ksel, -ds[i], dtype=float))
+            rhs[r0:r0 + Ksel] = -b_sel * ds[i]
+        row += N * Ksel
+        A = coo_matrix(
+            (np.concatenate(data), (np.concatenate(rows), np.concatenate(cols))),
+            shape=(n_rows, V),
+        ).tocsc()
+        res_loc = linprog(c, A_ub=A, b_ub=rhs, bounds=bounds, method="highs",
+                          options={"presolve": True})
+        return res_loc, n_rows
 
-    res = linprog(c, A_ub=A, b_ub=rhs, bounds=bounds, method="highs",
-                  options={"presolve": True})
+    # Cutting-plane epigraph: only the affine piece active at each segment's
+    # slope can be binding (psi** is the maximum of its supporting lines).
+    # Start with a representative subset, solve, add active lines where the
+    # relaxed epigraph variable lies below psi**(slope), and repeat.  Once no
+    # segment violates psi**, every full-catalog line is satisfied at the
+    # current solution, so the restricted optimum equals the full LP optimum.
+    target_r = (-0.36, -0.2, -R_DEAD, 0.0, R_DEAD, 0.2, 0.4, 0.466)
+    init_sel = {0, K - 1}
+    for rr in target_r:
+        vals = a_lines * rr + b_lines
+        init_sel.add(int(np.argmax(vals)))
+    if K > 12:
+        for j in range(0, K, max(1, K // 10)):
+            init_sel.add(int(j))
+    else:
+        init_sel.update(range(K))
+    sel = sorted(init_sel)
+    res = None
+    n_rows = 0
+    lines_used = len(sel)
+    if K <= 24:
+        res, n_rows = _solve_with_lines(list(range(K)))
+        lines_used = K
+    else:
+        rounds = 0
+        for _round in range(14):
+            rounds += 1
+            res, n_rows = _solve_with_lines(sel)
+            lines_used = len(sel)
+            if not res.success:
+                break
+            x_try = np.asarray(res.x, dtype=float)
+            z_try = x_try[:n_z]
+            t_try = x_try[n_z:]
+            sl_try = np.diff(z_try) / ds
+            sl_eval = np.clip(sl_try, envelope.r_min, envelope.r_max)
+            req = np.asarray(envelope.psi_star(sl_eval), dtype=float)
+            tol = 1e-7 * np.maximum(1.0, np.abs(req))
+            viol = np.nonzero(t_try < req - tol)[0]
+            if viol.size == 0:
+                break
+            new_sel = set(sel)
+            for i_v in viol:
+                rv = float(sl_eval[int(i_v)])
+                j = int(np.searchsorted(envelope.break_r, rv, side="right") - 1)
+                j = max(0, min(K - 1, j))
+                new_sel.add(j)
+                if j > 0:
+                    new_sel.add(j - 1)
+                if j + 1 < K:
+                    new_sel.add(j + 1)
+            if len(new_sel) == len(sel):
+                break
+            sel = sorted(new_sel)
+        else:
+            # Safety net: solve the full catalog if cutting-plane did not settle.
+            res, n_rows = _solve_with_lines(list(range(K)))
+            lines_used = K
+        if res is not None and res.success:
+            # Verify the restricted solution against the full catalog; fall
+            # back to all lines on any residual violation.
+            x_chk = np.asarray(res.x, dtype=float)
+            sl_chk = np.diff(x_chk[:n_z]) / ds
+            req_chk = np.asarray(
+                envelope.psi_star(np.clip(sl_chk, envelope.r_min,
+                                          envelope.r_max)), dtype=float)
+            if np.any(x_chk[n_z:] < req_chk -
+                      1e-6 * np.maximum(1.0, np.abs(req_chk))):
+                res, n_rows = _solve_with_lines(list(range(K)))
+                lines_used = K
+    if res is None:
+        res, n_rows = _solve_with_lines(list(range(K)))
+        lines_used = K
     if not res.success:
         if int(res.status) == 2:
             raise HeightProfileInfeasibleError(
@@ -1562,6 +1636,7 @@ def realize_height_profile(res: HeightProfile, *,
 
     segments: List[RealizedSegment] = []
     e_horiz = 0.0
+    psi_cache: Dict[float, float] = {}
     z_cursor = float(res.z0)
     # Endpoint vertical climb at s=0 (only upward per LP convention).
     z_start_h = float(res.z[0])
@@ -1613,7 +1688,12 @@ def realize_height_profile(res: HeightProfile, *,
             else:
                 raise RuntimeError(
                     f"realize_height_profile: infeasible slope {r} in dead zone")
-            e_seg = float(psi(r_use, res.W)) * length_eff
+            rkey = round(float(r_use), 12)
+            pval = psi_cache.get(rkey)
+            if pval is None:
+                pval = float(psi(r_use, res.W))
+                psi_cache[rkey] = pval
+            e_seg = pval * length_eff
             segments.append(RealizedSegment(
                 "horizontal", s_cur, s_next, z_cur, z_next,
                 r_use, length_eff, e_seg))
@@ -1633,7 +1713,11 @@ def realize_height_profile(res: HeightProfile, *,
             "realize_height_profile: horizontal end below physical z1")
 
     total = float(e_horiz + e_vs + e_ve)
-    # Clearance validation on the realized horizontal profile.
+    # Clearance validation on the realized horizontal profile.  Both the
+    # realized profile and the clearance profile are piecewise linear, so
+    # their difference attains its minimum at a union of their breakpoints.
+    # Including every breakpoint (plus a dense sample for safety) makes the
+    # admission test exact rather than a sparse-grid check.
     margin = float("inf")
     if clearance is not None:
         hs = [seg for seg in segments if seg.kind == "horizontal"]
@@ -1642,12 +1726,16 @@ def realize_height_profile(res: HeightProfile, *,
         else:
             s_probe: List[float] = [0.0, float(res.L)]
             for seg in hs:
+                s_probe.extend((float(seg.s0), float(seg.s1)))
                 s_probe.extend(np.linspace(seg.s0, seg.s1,
                                            max(2, int(n_validate) + 1)).tolist())
+            s_probe.extend(float(v) for v in clearance.breakpoints)
             s_arr = np.asarray(sorted(set(s_probe)), dtype=float)
-            z_arr = np.asarray([float(np.interp(s, [
-                hs[0].s0] + [seg.s1 for seg in hs],
-                [hs[0].z0] + [seg.z1 for seg in hs])) for s in s_arr])
+            z_nodes = np.asarray([float(hs[0].s0)] + [float(seg.s1) for seg in hs],
+                                 dtype=float)
+            z_vals = np.asarray([float(hs[0].z0)] + [float(seg.z1) for seg in hs],
+                                dtype=float)
+            z_arr = np.interp(s_arr, z_nodes, z_vals)
             h_arr = np.asarray(clearance.value_at(s_arr), dtype=float)
             margin = float(np.min(z_arr - h_arr))
     else:

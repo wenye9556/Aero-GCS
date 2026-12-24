@@ -1,8 +1,17 @@
 {
+  "planner": {
+    "mode": "height_layers",
+    "kwargs": {
+      "profile_mode": "lp",
+      "candidate_mode": "height_layers",
+      "lp_top_k": 0,
+      "n_segments": 60
+    }
+  },
   "city": "singapore_marinabay",
   "nodes": 10,
   "K": 2,
-  "exact_opt_J": 237574.83476548817,
+  "exact_opt_J": 190658.89117014356,
   "exact_routes": [
     [
       0,
@@ -10,44 +19,25 @@
       3,
       2,
       1,
-      8,
-      6,
-      9,
       0
     ],
     [
       0,
-      5,
-      7,
+      9,
+      8,
+      6,
       4,
+      7,
+      5,
       0
     ]
   ],
   "exact_feasible_subsets": 1023,
   "exact_arc_queries": 19428,
-  "exact_time_s": 20.97,
-  "lazy_lb_J": 232091.46101795576,
-  "lazy_ub_J": 237574.83476548817,
-  "lazy_gap_pct": 2.3080616905174653,
-  "exact_bracket_ok": true,
-  "lazy_routes": [
-    [
-      0,
-      10,
-      3,
-      2,
-      1,
-      8,
-      6,
-      9,
-      0
-    ],
-    [
-      0,
-      5,
-      7,
-      4,
-      0
-    ]
-  ]
+  "exact_time_s": 1563.64,
+  "grid_lb_kJ": 190.6323,
+  "grid_ub_kJ": 190.6638,
+  "grid_gap_pct": 0.0165,
+  "grid_budget_s": 120.0,
+  "exact_minus_grid_ub_kJ": -0.0049
 }

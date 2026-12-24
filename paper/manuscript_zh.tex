@@ -140,7 +140,7 @@
 \affiliation[a]{organization={华南理工大学土木与交通学院}, addressline={广州市天河区五山路381号}, city={广州}, postcode={510641}, state={广东}, country={中国}}
 
 \begin{abstract}
-平面弧段成本可能让一条城市无人机路径看起来能量可行，实际却并非如此。本文研究三维空域中多旋翼机队的最小能耗路径问题，其弧段成本由在线轨迹规划器生成：该规划器将叶素动量功率模型与连续高度避障相结合。弧值由显式可行轨迹在 21 个载荷锚点在线计算，锚点之间线性插值；不存储任何轨迹表。所得集合划分模型由分支定价求解。该成本下的定价仍然有效：后缀载荷支配、能量剪枝与量化下界可推广到载荷和高度相关的弧段，割感知 Farley 界给出随时全局证书。双通道预言机将精确轨迹成本与可容许下界分离，并在惰性更新下保持后者有效。障碍析取割对侧向绕行或越顶屋面进行分支，对模型允许的所有连续轨迹给出下界，在一个基准上使下界提高 57 kJ。在 59--119 个客户的九个算例上，该规划器成本模型在来自三个种子的 27 次运行中的平均认证间隙为 6.28\%（最大 12.08\%）；独立精确动态规划确认小算例最优值位于认证区间内。平面方案将任务能量低估 1.53--2.17 倍，18.1\% 的架次突破电池上限；认证方案节省 21.0--37.7\% 的实际执行能量。
+平面弧段成本可能让一条城市无人机路径看起来能量可行，实际却并非如此。本文研究三维空域中多旋翼机队的最小能耗路径问题，其弧段成本由高度分层连续高度预言机（HLCO）在线生成：叶素动量功率模型与临界屋顶净空层、提升端点、带缓冲栅格可见性搜索及精确 PAVA 连续高度剖面相结合。弧值由显式可行轨迹在 21 个载荷锚点在线计算，锚点之间线性插值；不存储任何离线轨迹表。所得集合划分模型由分支定价求解。该成本下的定价仍然有效：后缀载荷支配、能量剪枝与量化下界可推广到载荷和高度相关的弧段，割感知 Farley 界给出随时全局证书。双通道预言机将精确轨迹成本与可容许下界分离，并在惰性更新下保持后者有效。由全局部高度阈值析取、内斜切内足迹、保守快速测地线与带强制终端垂直机动的分裂分支 LP 组成的连续路径有效下界（CVB），对模型允许的所有连续轨迹给出下界，将 10 客户通用界收紧至 180.8/215.5/258.5 kJ（间隙 5.2--6.0\%）。在 59--119 个客户的九个算例、三种子的 27 次单元--种子运行上，21 锚点规划器成本模型的平均认证间隙从基础求解器的 6.36\% 降至完整算法的 5.16\%（完整分支最差 9.75\%，零退化）；独立精确动态规划确认小算例载荷精确最优值位于宽度仅 0.01--0.02\% 的认证区间内。在 108 查询样本上，HLCO 相对此前规划器使可行弧段能量平均降低 21.8\%，连续路径间隙从 7.27\% 降至 5.38\%。平面方案将任务能量低估 1.28--1.82 倍，11.1\% 的架次突破电池上限；认证方案节省 12.5--32.3\% 的实际执行能量。
 \end{abstract}
 
 \begin{keyword}
@@ -185,20 +185,22 @@
 
 \begin{enumerate}[(1)]
     \item \textbf{调度--轨迹解耦}：UTM 架构预先规划管状走廊 \citep{he2022route}，但几何航路离散化并不能使能量消耗呈分段常数——爬升势能功、带俯仰姿态的寄生阻力以及载荷相关的下洗沿轨迹呈强非凸性。因此，一条几何上无碰撞的走廊仍可能隐藏能量上不可行或接近耗尽的飞行航段，走廊规划与续航安全之间的联系仍未得到验证。
-    \item \textbf{理想化能量映射}：经典无人机路径模型将能量或时间视为二维距离或时长的线性函数 \citep{agatz2018optimization,murray2015flying,ferrandez2016truck}，而诱导功率随总重量超线性增长 \citep{dorling2017vehicle}，寄生阻力随空速三次增长 \citep{gong2023modelling}；线性化的载荷--能量近似偏差约 9\%，并使约 40\% 的基准实例在电池上不可行 \citep{cheng2020drone}。在匹配释放前悬停核算的经验下，平面模型低估真实任务能量 1.53--2.17$\times$（飞行通道 3.89--6.54$\times$），而三维物理感知规划可节省 21.0\%--37.7\%。这种乐观并非单纯的效率损失，而是直接的续航安全危害：被系统性低估的方案可能让无人机承诺进入一个无法在可用电池储备内返回的航段。
+    \item \textbf{理想化能量映射}：经典无人机路径模型将能量或时间视为二维距离或时长的线性函数 \citep{agatz2018optimization,murray2015flying,ferrandez2016truck}，而诱导功率随总重量超线性增长 \citep{dorling2017vehicle}，寄生阻力随空速三次增长 \citep{gong2023modelling}；线性化的载荷--能量近似偏差约 9\%，并使约 40\% 的基准实例在电池上不可行 \citep{cheng2020drone}。在匹配释放前悬停核算的经验下，平面模型低估真实任务能量 1.28--1.82$\times$（飞行通道 2.41--5.41$\times$），而三维物理感知规划可节省 12.5\%--32.3\%。这种乐观并非单纯的效率损失，而是直接的续航安全危害：被系统性低估的方案可能让无人机承诺进入一个无法在可用电池储备内返回的航段。
     \item \textbf{非凸三维避障与全局最优性}：基于采样的规划器和走廊规划器 \citep{liu2017planning,gao2020teach} 在高度非凸的轨迹空间中综合局部无碰撞样条，而据我们所知，本文综述的方法中尚无一种能在这样的空间上精确求解机队规模的调度问题，使调度员无法得知与真实最优值之间的认证距离——也就无法保证为障碍净空和电池储备预留的裕度确实是安全的，而非启发式假设的。
 \end{enumerate}
 
-为应对这些壁垒，我们提出 \textbf{Aero-GCS}，一种围绕在线轨迹预言机构建的面向多无人机城市配送的能量路径规划框架。我们证明，当弧段成本由在线规划器生成时，定价与认证仍然有效：每条列的弧段成本都在查询时由一个可见性/高度层规划器生成，该规划器综合出一条显式、经净空验证的连续高度轨迹，且不存储任何轨迹表。后向后缀载荷支配、能量剪枝、向下取整量化界以及割感知 Farley 证书在这些载荷和高度相关的成本下仍然成立。双通道预言机将精确轨迹评估与可容许下界表分开，而障碍析取分支割给出的下界对模型允许的所有连续轨迹均有效，而不仅对声明的规划器类别有效。
+为应对这些壁垒，我们提出 \textbf{Aero-GCS}，一种围绕在线轨迹预言机构建的面向多无人机城市配送的能量路径规划框架。我们证明，当弧段成本由在线规划器生成时，定价与认证仍然有效：每条列的弧段成本都在查询时由高度分层连续高度预言机（HLCO）生成，该预言机枚举所有临界屋顶层、提升端点、执行带缓冲栅格的可见性搜索与精确 PAVA 连续高度剖面，综合出一条显式、经净空验证的连续高度轨迹，且不存储任何轨迹表。后向后缀载荷支配、能量剪枝、向下取整量化界以及割感知 Farley 证书在这些载荷和高度相关的成本下仍然成立。双通道预言机将精确轨迹评估与可容许下界表分开，而由全局部高度阈值析取、内斜切足迹、保守测地线与终端垂直分解分裂 LP 构成的连续路径有效下界（CVB），对模型允许的所有连续轨迹给出下界，而不仅对声明的规划器类别有效。
 
-我们通过三项独立检验来核查该框架。精确 Held--Karp 动态规划直接查询预言机，并在 10 客户实例上将最优值置于认证区间内（间隙 $2.31\%$--$2.85\%$；表~\ref{tab:exact_verify}）。商业 MILP 求解器在相同成本上复现了小实例最优值至小数点后三位，但在 60 节点时既不返回当前解也不返回有竞争力的界（第~\ref{subsec:solver_comparison} 节）。在九个超大城市实例上，来自三个种子的 27 次运行中，平均认证间隙由基础求解器的 $7.78\%$ 降至完整算法的 $6.28\%$（最差 $12.08\%$），且任何一次运行均无退化（第~\ref{sec:computational} 节）。匹配悬停核算的平面模型将任务能量低估 $1.53$--$2.17\times$，并在三维回放中使 $18.1\%$ 的架次突破电池上限，而认证方案为零违规并节省 $21.0$--$37.7\%$ 的实际执行能量。
+我们通过三项独立检验来核查该框架。精确 Held--Karp 动态规划直接查询预言机，并在 10 客户实例上将载荷精确最优值置于认证区间内（间隙 $0.01\%$--$0.02\%$；表~\ref{tab:exact_verify}）。商业 MILP 求解器在相同成本上复现了小实例最优值至小数点后三位，但在 60 节点时既不返回当前解也不返回有竞争力的界（第~\ref{subsec:solver_comparison} 节）。在九个超大城市实例、三种子的 27 次单元--种子运行上，平均认证间隙由基础求解器的 $6.36\%$ 降至完整算法的 $5.16\%$（完整分支最差 $9.75\%$），且任何一次运行均无退化（第~\ref{sec:computational} 节）。匹配悬停核算的平面模型将任务能量低估 $1.28$--$1.82\times$，并在三维回放中使 $11.1\%$ 的架次突破电池上限，而认证方案为零违规并节省 $12.5$--$32.3\%$ 的实际执行能量。
+
+本文的主要贡献有三点：(i) 针对由规划器生成、载荷相关的三维弧段成本，建立分支定价的有效性理论，包括后缀载荷支配、能量剪枝、向下取整量化界与割感知 Farley 证书（第~\ref{sec:model}--\ref{sec:method} 节）；(ii) 高度分层连续高度预言机（HLCO），包含已证明的提升端点与缓冲层净空、连续高度剖面的精确 PAVA 对偶求解器，以及在惰性更新下有效的双通道在线预言机（第~\ref{subsec:guarantee_scope}、\ref{subsubsec:tensor_ssot} 与~\ref{subsubsec:comp_lb} 节）；(iii) 连续路径有效下界（CVB），对所有模型可行连续轨迹给出下界，并与规划器成本间隙分开评估（第~\ref{subsec:cut_ablation} 节）。九单元实验中的认证间隙针对 21 锚点规划器成本模型；通用连续路径夹逼单独报告。
 
 本文其余部分安排如下：第~\ref{sec:literature} 节回顾文献，第~\ref{sec:model} 节建立物理模型与数学规划，第~\ref{sec:method} 节详述认证算法，第~\ref{sec:computational} 节报告实验，第~\ref{sec:discussion} 节讨论启示，第~\ref{sec:conclusion} 节总结全文。
 
 
 \section{文献综述}\label{sec:literature}
 
-为清晰界定本研究在交通科学与运筹学文献中的位置，本节沿三条核心脉络回顾近期进展：无人机气动能量建模、三维空间避障以及分支定价下界认证；在线补充材料 S5.5（表 S5.4）给出了综合代表性研究与由此得出的研究缺口的分类表。
+为清晰界定本研究在交通科学与运筹学文献中的位置，本节沿三条核心脉络回顾近期进展：无人机气动能量建模、三维空间避障以及分支定价下界认证；补充材料第 S5 节（表 S4）给出了综合代表性研究与由此得出的研究缺口的分类表。
 
 
 \subsection{无人机能耗模型的演进：从线性距离到全状态气动力学}\label{subsec:lit_energy}
@@ -226,12 +228,12 @@
 
 为缓解初等路径固有的指数级标签增长，\citet{baldacci2011new} 引入了 $ng$ 路径松弛，将记忆限制在局部客户邻域内，同时提供紧的对偶界 \citep{pecin2017improved,costa2019exact}。同时，为应对严重的对偶震荡和拖尾效应，Wentges 平滑和 In-Out 分离等对偶稳定技术被广泛采用 \citep{wentges1997weighted,dumerle1999stabilized,benamor2006dual}。在连续非凸优化中，凸下估计器已被用于保证全局界 \citep{tawarmalani2002convexification,misener2014antigone}。
 
-然而，现有精确 B\&P 算法通常假设平面网络上的静态离散标量弧段成本。虽然已经出现能量感知的精确公式 \citep{xia2023branch,pei2024branch,pei2025branch}，但它们作用于无障碍网络图，弧段通行成本与连续三维障碍绕行和高度爬升力学解耦。将电池续航作为硬约束与三维城市空域中的连续变分弧段成本相耦合，会在传统 B\&P 定价中造成严重的对偶错误定价和苛刻的离散化权衡；Aero-GCS 通过将基于 BEMT 的能量最优弧段成本、细网格对偶下界精化以及单调上界后处理集成到单一认证框架中，弥补了这一缺口。
+近期 EJOR 研究推进了并行无人机调度 \citep{nguyen2022mincost}、带时间窗的卡车--无人机路径 \citep{yin2023branch}，以及能量相关车辆路径的精确分支割定价 \citep{macrina2019energy,lera2024branch}；这些模型仍基于平面网络，没有将连续三维净空与在线轨迹成本相耦合。然而，现有精确 B\&P 算法通常假设平面网络上的静态离散标量弧段成本。虽然已经出现能量感知的精确公式 \citep{xia2023branch,pei2024branch,pei2025branch}，但它们作用于无障碍网络图，弧段通行成本与连续三维障碍绕行和高度爬升力学解耦。将电池续航作为硬约束与三维城市空域中的连续变分弧段成本相耦合，会在传统 B\&P 定价中造成严重的对偶错误定价和苛刻的离散化权衡；Aero-GCS 通过将基于 BEMT 的能量最优弧段成本、细网格对偶下界精化以及单调上界后处理集成到单一认证框架中，弥补了这一缺口。
 
 三条脉络一直孤立发展——单弧物理、单飞行器轨迹、平面网络抽象——但调度与轨迹是耦合的：访问顺序决定机队必须飞行的三维轨迹，而这些轨迹又决定本应被优化的能量。
 
 \paragraph{与已有算法组件的关系。}
-各个优化要素——列生成与分支定价 \citep{desaulniers2005column,feillet2004exact}、$ng$ 路径松弛 \citep{baldacci2011new,pecin2017improved}、对偶平滑 \citep{wentges1997weighted,dumerle1999stabilized} 以及大邻域搜索 \citep{ropke2006alns}——均为已有工作，不声称作为新方法提出。本文的贡献在于将三维轨迹物理与认证定价相耦合。在线规划器取代离线弧段成本表，并向双通道预言机提供输入，该预言机将用于列和当前解的精确轨迹成本与用于定价和 Farley 认证的可容许下界分开。后向后缀载荷标签语义、Pareto 支配、能量剪枝和向下取整量化界被证明对由此产生的载荷相关三维弧段成本有效（在线补充材料引理~1--3 和命题~1）。保证范围被区分为规划器类证书、可实现的显式上界轨迹，以及对任意连续轨迹有效的路径无关仿射下界，并且界机制与独立精确定价进行了交叉核对。表~\ref{tab:capability} 给出了相对于最接近的精确方法和轨迹工作的能力差异：\textbf{(C1)} 当弧段成本来自按需规划器时，随时证书仍然有效；\textbf{(C2)} 后缀载荷支配对载荷和高度相关的三维成本成立；\textbf{(C3)} 障碍析取割给出对模型允许的所有连续轨迹有效的下界，而先前的精确方法仅能认证其平面网络模型。
+各个优化要素——列生成与分支定价 \citep{desaulniers2005column,feillet2004exact}、$ng$ 路径松弛 \citep{baldacci2011new,pecin2017improved}、对偶平滑 \citep{wentges1997weighted,dumerle1999stabilized} 以及大邻域搜索 \citep{ropke2006alns}——均为已有工作，不声称作为新方法提出。本文的贡献在于将三维轨迹物理与认证定价相耦合。在线规划器取代离线弧段成本表，并向双通道预言机提供输入，该预言机将用于列和当前解的精确轨迹成本与用于定价和 Farley 认证的可容许下界分开。后向后缀载荷标签语义、Pareto 支配、能量剪枝和向下取整量化界被证明对由此产生的载荷相关三维弧段成本有效（补充材料引理~1--3 和命题~1）。保证范围被区分为规划器类证书、可实现的显式上界轨迹，以及对任意连续轨迹有效的路径无关仿射下界，并且界机制与独立精确定价进行了交叉核对。表~\ref{tab:capability} 给出了相对于最接近的精确方法和轨迹工作的能力差异：\textbf{(C1)} 当弧段成本来自按需规划器时，随时证书仍然有效；\textbf{(C2)} 后缀载荷支配对载荷和高度相关的三维成本成立；\textbf{(C3)} 障碍析取割给出对模型允许的所有连续轨迹有效的下界，而先前的精确方法仅能认证其平面网络模型。
 
 \begin{table}[!tbp]
 \centering
@@ -249,7 +251,7 @@
 \citet{pei2024branch} & 能量 + 换电，平面 & 否 / 否 & B\&P\&C 对偶界 & B\&P 最优性 \\
 \citet{pei2025branch} & 能量受限，平面图 & 否 / 否 & B\&P 对偶界 & B\&P 最优性 \\
 \citet{chan2025near} & 时间最优三维轨迹 & 建筑几何 / 是 & 无（单无人机） & -- \\
-\textsc{Aero-GCS}（本文） & BEMT + 变分能量最优在线规划器；载荷与高度相关 & LOD1 棱柱，膨胀轮廓 / 是（连续高度） & 声明规划器成本模型的随时 Farley 下界 + 上界夹逼；对所有模型可行连续轨迹的仿射 + 障碍析取分支割下界 & 独立精确 DP；Gurobi 交叉核对；多种子复现 \\
+\textsc{Aero-GCS}（本文） & BEMT + 变分能量最优在线规划器；载荷与高度相关 & LOD1 棱柱，膨胀轮廓 / 是（连续高度） & 声明规划器成本模型的随时 Farley 下界 + 上界夹逼；对所有模型可行连续轨迹的权重自适应仿射 + 高度阈值障碍割下界 & 独立精确 DP；Gurobi 交叉核对；多种子复现 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -259,23 +261,25 @@
 %% ============================================================
 \section{物理动力学与数学建模}\label{sec:model}
 
+本节形式化运行设定、BEMT 弧段能量模型、轨迹与净空保证范围，以及相应的 MINLP 与集合划分公式。
+
 \subsection{问题描述与运行场景}\label{subsec:scenario}
 
 考虑由 $K$ 架相同的多旋翼无人机（UAV）组成的同质机队，在超密集中央商务区（CBD）中从中央仓库（节点 $0$）服务客户 $\mathcal{N} = \{1, \dots, n\}$。客户占据不同高度的配送点——屋顶直升机坪、空中露台和地面投递柜 \citep{wang2022vertiport,chan2025near}——位于数十米到数百米高的建筑上，相邻停靠点之间由陡峭的爬升或下降段以及水平飞行连接（图~\ref{fig:scenario_overview}(a)）。在每个停靠点，无人机顶着局部风保持悬停并释放包裹，在停留时间 $\tau_i$ 内消耗功率 $P_{\mathrm{hover}}(W)$（图~\ref{fig:scenario_overview}(b)）。
 
-建筑被建模为实心垂直多边形棱柱 $\mathcal{O} = \{O_1, \dots, O_M\}$。两个停靠点之间的弧段通过两种方式之一获得净空：沿 $d_{\mathrm{safe}}$ 膨胀轮廓切线测地线的\emph{水平绕行}，或高于阻挡屋顶、净空为 $z_{\mathrm{safe}}$ 的\emph{垂直越顶}；第~\ref{subsec:trajectory} 节精确给出由此得到的析取（图~\ref{fig:scenario_overview}(c)）。每个架次的电功受可用电池容量 $E_{\mathrm{usable}}$ 限制，目标是最小化机队总电功。
+建筑被建模为实心垂直多边形棱柱 $\mathcal{O} = \{O_1, \dots, O_M\}$。两个停靠点之间的弧段通过两种方式之一获得净空：沿 $d_{\mathrm{safe}}$ 膨胀轮廓外部\emph{水平绕行}，或高于阻挡屋顶、净空为 $z_{\mathrm{safe}}$ 的\emph{垂直越顶}；第~\ref{subsec:trajectory} 节精确给出由此得到的析取（图~\ref{fig:scenario_overview}(c)）。每个架次的电功受可用电池容量 $E_{\mathrm{usable}}$ 限制，目标是最小化机队总电功。
 
 \begin{figure}[!tbp]
 \centering
 \includegraphics[width=0.80\textwidth]{figure1.png}
-\caption{问题场景与核心物理机制：(a) 多高程异构配送垂直起降点；(b) 垂直起飞--爬升--过渡--巡航架次剖面；(c) 刚性建筑包络与双模式切线避障（水平绕行 vs.\ 垂直越顶）。}
+\caption{问题场景与核心物理机制：(a) 多高程异构配送垂直起降点；(b) 垂直起飞--爬升--过渡--巡航架次剖面；(c) 刚性建筑包络与双模式避障（水平绕行 vs.\ 垂直越顶）。}
 \label{fig:scenario_overview}
 \end{figure}
 
 
 \subsection{符号与系统参数}\label{subsec:notation}
 
-记 $\mathcal{N}_0=\mathcal{N}\cup\{0\}$ 为节点集，$\mathcal{A}$ 为弧集，$q_i$ 为客户 $i$ 的需求，$Q_{\max}$ 为载荷容量，$w$ 为弧上携带的载荷质量，$W(w)=W_{\min}+g w$ 为相应的总重量。集合、参数和变量的完整列表见在线补充材料表 S5.6，对偶变量和辅助函数汇总于补充材料 S5.1，气动参数遵循表 S5.2 的标定值。正文中反复出现的符号在首次出现处重新说明。
+记 $\mathcal{N}_0=\mathcal{N}\cup\{0\}$ 为节点集，$\mathcal{A}$ 为弧集，$q_i$ 为客户 $i$ 的需求，$Q_{\max}$ 为载荷容量，$w$ 为弧上携带的载荷质量，$W(w)=W_{\min}+g w$ 为相应的总重量。集合、参数和变量的完整列表见补充材料表 S6，对偶变量和辅助函数汇总于补充材料第 S1 节，气动参数遵循表 S2 的标定值。正文中反复出现的符号在首次出现处重新说明。
 
 
 \subsection{气动功率模型与弧段能量}\label{subsec:bemt_power}
@@ -321,7 +325,7 @@ P_{\mathrm{BEMT}}(v_h, v_z, W) = P_{\mathrm{ind}}(v_h, v_z, W) + P_{\mathrm{prof
 \emph{空间消元与最优巡航速度。}
 沿弧 $(i,j)$，水平旅行时间由空速 $v_h$ 决定。利用 $\mathrm{d}t = \mathrm{d}s / v_h(s)$ 和 $v_z(s) = z'(s) v_h(s)$，沿水平测地坐标 $s \in [0, L_{ij}]$ 的能量泛函为：
 \begin{equation}\label{eq:functional_energy}
-c_{ij}(w) = \int_0^{L_{ij}} \frac{P_{\mathrm{BEMT}}\big(v_h(s), v_h(s) z'_{ij}(s), W\big)}{v_h(s)} \, \mathrm{d}s.
+E_{ij}(v_h,z'_{ij};w) = \int_0^{L_{ij}} \frac{P_{\mathrm{BEMT}}\big(v_h(s), v_h(s) z'_{ij}(s), W(w)\big)}{v_h(s)} \, \mathrm{d}s.
 \end{equation}
 
 单位距离比能耗被积函数定义为 $\mathcal{E}(v_h, v_h', s) \triangleq P_{\mathrm{BEMT}}/v_h + \mathcal{E}_{\mathrm{kin}}(v_h, v_h')$，其中 $\mathcal{E}_{\mathrm{kin}}$ 表示瞬态动能功。由 Euler--Lagrange 方程的一阶驻点条件（$\partial \mathcal{E}/\partial v_h = 0$，其中沿任意恒定坡度射线 $v_z = v_h z'_{ij}$，全导数满足 $\frac{\mathrm{d}P}{\mathrm{d}v_h} = \frac{\partial P}{\partial v_h} + z'_{ij}\frac{\partial P}{\partial v_z}$）：
@@ -329,11 +333,11 @@ c_{ij}(w) = \int_0^{L_{ij}} \frac{P_{\mathrm{BEMT}}\big(v_h(s), v_h(s) z'_{ij}(s
 v_h^* \left. \frac{\mathrm{d} P_{\mathrm{BEMT}}(v_h, v_h z'_{ij}, W)}{\mathrm{d} v_h}\right|_{v_h^*} - P_{\mathrm{BEMT}}(v_h^*, v_h^* z'_{ij}, W) = 0.
 \end{equation}
 
-比功率曲线 $P_{\mathrm{BEMT}}(v_h, \cdot, W)/v_h$ 在认证飞行包络上呈 U 形（在认证的 $(z',W)$ 域上经数值验证），因此式~\eqref{eq:pmp_opt_vh} 存在唯一极小点 $v_h^*(z'_{ij}, W)$：对于平飞和缓坡（$z'_{ij} \lesssim 0.24$（$W_{\min}$），$0.35$（MTOW）），它位于认证边界 $v_h^{\max} = 15\,\mathrm{m/s}$ 处，超过这些与重量相关的阈值后则移至内点速度。在最优剖面处计算式~\eqref{eq:functional_energy} 得到确定性弧段能量度量 $c_{ij}(w)$。
+比功率曲线 $P_{\mathrm{BEMT}}(v_h, \cdot, W)/v_h$ 在认证飞行包络上呈 U 形（在认证的 $(z',W)$ 域上经数值验证），因此式~\eqref{eq:pmp_opt_vh} 存在唯一极小点 $v_h^*(z'_{ij}, W)$：对于平飞和缓坡（$z'_{ij} \lesssim 0.24$（$W_{\min}$），$0.35$（MTOW）），它位于认证边界 $v_h^{\max} = 15\,\mathrm{m/s}$ 处，超过这些与重量相关的阈值后则移至内点速度。对给定剖面，式~\eqref{eq:functional_energy} 给出其飞行能量；规划器生成的弧段成本由下文式~\eqref{eq:profile_min} 定义。
 
-\subsection{路径无关性与认证误差界}\label{subsec:theory_props}
+\subsection{路径无关性与认证仿射界}\label{subsec:theory_props}
 
-两项结果支持该能量公式：瞬态动能功的不变性以及仿射功率包络的认证误差界。
+两项结果支持该能量公式：瞬态动能功的不变性以及 BEMT 功率包络的认证仿射界。
 
 \begin{theorem}[\textbf{理想回馈下的动能路径无关性}]\label{thm:kinetic}
 设一架多旋翼无人机以恒定爬升斜率 $z'(s)$ 和恒定飞行器总质量 $m = m(w) = (W_{\min} + w \cdot g)/g$ 穿越空间测地飞行走廊（多阶段剖面在下文注记中处理），并采用理想回馈/稳态约定，即减速功无损失回收。当动能加速功完全纳入比能量泛函时：
@@ -349,20 +353,18 @@ v_h^* \left. \frac{\mathrm{d} P_{\mathrm{BEMT}}(v_h, v_h z'_{ij}, W)}{\mathrm{d}
 \end{theorem}
 
 \begin{proof}[证明概要]
-动能被积函数 $\mathcal{E}_{\mathrm{kin}} = \kappa v_h v_h'$（其中 $\kappa = m(1 + [z']^2)$ 为常数）是精确状态全微分，因此两个 Euler--Lagrange 项都等于 $\kappa v_h'$ 并相互抵消；弧段积分简化为边界动能状态，而在起止均为悬停的完整架次上这些状态为零。完整推导见在线补充材料 S5.6。
+动能被积函数 $\mathcal{E}_{\mathrm{kin}} = \kappa v_h v_h'$（其中 $\kappa = m(1 + [z']^2)$ 为常数）是精确状态全微分，因此两个 Euler--Lagrange 项都等于 $\kappa v_h'$ 并相互抵消；弧段积分简化为边界动能状态，而在起止均为悬停的完整架次上这些状态为零。完整推导见补充材料第 S6 节。
 \end{proof}
 
-第~\ref{subsec:trajectory} 节综合的剖面由有限个恒定坡度片段拼接而成；湮灭论证在每个片段内以其自身的 $\kappa_\phi$ 适用，因此片段内速度优化仍与瞬态动能功解耦。在坡度变化处，若 $v_h>0$，$\kappa_\phi$ 可能跳跃 $\tfrac12|\kappa_{\mathrm{before}}-\kappa_{\mathrm{after}}|v_h^2$；因此定理~\ref{thm:kinetic} 依赖于理想回馈/稳态约定，其中每次动能交换（包括坡度变化处的交换）都是可逆的，从而弧段能量积分式~\eqref{eq:functional_energy} 在悬停到悬停的弧段上不含净瞬态项，且边界动能状态在每个客户停靠点重置。在非回馈约定下，每个阶段边界交换至多增加 $\tfrac{1}{2} m\big((v_h^{\max})^2+(v_z^{\max})^2\big)$（空载 $0.27\,\mathrm{kJ}$，MTOW 时 $0.40\,\mathrm{kJ}$）。快速解析剖面每条弧段最多使用三个片段，而线性规划（LP）T-2 实现可能包含许多恒定坡度片段，因此我们不对 LP 模式声称固定的阶段残差。取而代之，每条报告的路径都在其实现航段载荷下通过在线规划器回放，并检查电池上限（第~\ref{subsubsec:energy_channels} 节）；九单元实验中求解器自身的路径成本是第~\ref{subsec:guarantee_scope} 节所述的 21 锚点插值表值。非回馈灵敏度裕度可通过降低 $E_{\mathrm{usable}}$ 来施加；所报告解的最小路径级电池松弛在第~\ref{sec:computational} 节给出。
+第~\ref{subsec:trajectory} 节综合的剖面由有限个恒定坡度片段拼接而成；湮灭论证在每个片段内以其自身的 $\kappa_\phi$ 适用，因此片段内速度优化仍与瞬态动能功解耦。在坡度变化处，若 $v_h>0$，$\kappa_\phi$ 可能跳跃 $\tfrac12|\kappa_{\mathrm{before}}-\kappa_{\mathrm{after}}|v_h^2$；因此定理~\ref{thm:kinetic} 依赖于理想回馈/稳态约定，其中每次动能交换（包括坡度变化处的交换）都是可逆的，从而弧段能量积分式~\eqref{eq:functional_energy} 在悬停到悬停的弧段上不含净瞬态项，且边界动能状态在每个客户停靠点重置。在非回馈约定下，每个阶段边界交换至多增加 $\tfrac{1}{2} m\big((v_h^{\max})^2+(v_z^{\max})^2\big)$（空载 $0.27\,\mathrm{kJ}$，MTOW 时 $0.40\,\mathrm{kJ}$）。精确 PAVA/T-2 连续高度实现每条弧段可能包含许多恒定坡度片段，因此我们不对该模式声称固定的阶段残差。取而代之，每条报告的路径都在其实现航段载荷下通过在线规划器回放，并检查电池上限（第~\ref{subsubsec:energy_channels} 节）；九单元实验中求解器自身的路径成本是第~\ref{subsec:guarantee_scope} 节所述的 21 锚点插值表值。非回馈灵敏度裕度可通过降低 $E_{\mathrm{usable}}$ 来施加；所报告解的最小路径级电池松弛在第~\ref{sec:computational} 节给出。
 
-仿射下逼近目录带有经认证的一致 Lipschitz 误差界
-$\sup_{\boldsymbol{\varpi}} | P_{\mathrm{BEMT}} - \check{P} | \le 2 \Psi \ell_{\mathcal{X}} + \nu_{\max} + P^{\mathrm{safe}}$，
-并具有无条件的逐点下估计；完整陈述、各常数的定义与证明见在线补充材料 S5.6（定理~S5.6）。实现使用由 $|\mathcal{H}| = 20$ 个平面组成的目录，其逐点下估计在声明的物理域上的稠密网格和随机样本上得到验证，并且规划器查询应用带有 $10^{-3}$ 相对容差和回退标记的 $lb \le ub$ 金丝雀检查。
+采用两层经认证的仿射包络。在线规划器和主导分支定价下界通道使用上文列出的冻结 20 平面目录；其截距对 $W\in[20,30]\,\mathrm{N}$ 均有效，并在 $W=20\,\mathrm{N}$ 处通过区间认证（最小裕度 $4.1\times10^{-3}\,\mathrm{W}$，定理~S1）。与规划器成本模型分开，第~\ref{subsec:guarantee_scope} 节的通用连续路径下界使用权重自适应分支目录：在 21 个权重单元 $[w_q,w_q+0.5]\,\mathrm{N}$ 和三个垂直速度分支上，每单元生成 63 个仿射平面，其截距通过向外舍入的一维区间分支定界认证，利用固定 $W$ 时 BEMT 功率在 $(v_h,v_z)$ 中的可分离性。由于在声明物理域上 $\partial P_{\mathrm{BEMT}}/\partial W>0$，在 $w_q$ 处认证的平面在整个权重单元内保持有效（定理~S1）。两层均为逐点下估计；区间证书取代了此前通用层的网格/随机验证。规划器查询还应用带有 $10^{-3}$ 相对容差和回退标记的 $lb \le ub$ 金丝雀检查。
 
 \subsection{轨迹可行性与障碍净空}\label{subsec:trajectory}
 
-每条飞行弧段 $(i,j)$ 沿连续轨迹 $\mathbf{p}_{ij}(s) = \big(\boldsymbol{\ell}_{ij}(s),\, z_{ij}(s)\big)$ 飞行，$s \in [0, L_{ij}]$，其中水平地面轨迹为 $\boldsymbol{\ell}_{ij}$、高度为 $z_{ij}$。轨迹不是组合模型的决策变量；可行性由在线规划器在查询时构造性地强制执行。给定弧段 $(i,j)$ 和载荷 $w$，规划器首先对 $d_{\mathrm{safe}}$ 膨胀轮廓检验直线水平段。若该段无障碍，则评估直接候选。否则在切线可见性图上生成水平候选：切线可见性绕行测地线，以及仅避开高于临界屋顶加净空层的建筑、从而可飞越较低建筑的分层活动障碍路径。在密集走廊中，带视线拉直的粗网格 $A^*$ 路径取代全顶点可见性图。沿每个候选折线，规划器提取净空剖面 $h(s)$，求解凸化连续高度问题（$\psi^{**}$ 及 T-2 双坡度实现）或快速解析爬升/巡航/下降剖面，并拒绝任何逐点净空裕度为负的剖面。它以显式三维航点折线返回能量最小的已验证轨迹，并附带实现的分段线性高度剖面、分支标签、净空裕度和载荷相关能量 $c_{ij}(w)$。
+每条飞行弧段 $(i,j)$ 沿连续轨迹 $\mathbf{p}_{ij}(s) = \big(\boldsymbol{\ell}_{ij}(s),\, z_{ij}(s)\big)$ 飞行，$s \in [0, L_{ij}]$，其中水平地面轨迹为 $\boldsymbol{\ell}_{ij}$、高度为 $z_{ij}$。轨迹不是组合模型的决策变量；可行性由在线\emph{高度分层连续高度预言机}（Height-Layered Continuous-height Oracle, HLCO）在查询时构造性地强制执行。给定弧段 $(i,j)$ 和载荷 $w$，HLCO 首先收集加宽走廊内的建筑，并识别端点覆盖（宿主）集合 $\mathcal{F}$：其膨胀足迹包含任一端点。由于终端垂直机动不受侧向与屋顶净空裕度约束（第~\ref{subsec:trajectory} 节），$\mathcal{F}$ 从侧向栅格中移除，其屋顶要求通过弧段两端的净空剖面进入。对每个临界屋顶层 $h\in\{0\}\cup\{H_b: b\notin\mathcal{F}\}$（其中 $H_b=z_b+z_{\mathrm{safe}}$，$z_b$ 为建筑高度，$z_{\mathrm{safe}}$ 为垂直净空），HLCO 标记活动集 $\mathcal{T}_h=\{b\notin\mathcal{F}:H_b>h\}$，以分辨率 $\Delta\le 10\,\mathrm{m}$ 栅格化 $\mathcal{T}_h$ 的膨胀足迹并显式外扩 $0.75\Delta$ 缓冲，将每个端点连接到最近的可见允许栅格中心，运行 8 邻域栅格 $A^*$，并用对精确膨胀多边形的严格可见性检验拉直所得折线。每条保留的折线在侧向上避开 $\mathcal{T}_h$；较低建筑可被飞越并由高度剖面计价。沿每个候选折线，HLCO 提取精确闭窗净空剖面 $h_{\pi}(s)$，用其精确 Fenchel 对偶（pool-adjacent-violators 算法）求解连续高度剖面问题，实现 T-2 双坡度高度剖面，并验证每个断点与实心棱柱。它以显式三维航点折线返回能量最小的可行轨迹，并附带实现的高度剖面、分支标签、净空裕度和载荷相关能量 $c_{ij}(w)$。
 
-几何候选和净空窗口仅依赖于实例，并在求解期间缓存在内存中；轨迹能量和剖面在载荷查询时生成并按查询记忆化。不存储或加载任何轨迹表。每个返回的剖面按构造满足净空析取和运动学限制（LP 模式按与第~\ref{subsec:model_value} 节相同的容差逐点对照 $h(s)$ 检查）。快速解析剖面服务于批量定价查询，而凸化 LP 模式可用于精化和独立验证；两者返回相同的轨迹对象。在 60 节点城市上的确定性 108 查询消融中，相对传统三分支评估器，快速模式使平均弧段能量降低 $5.5\%$，LP 模式降低 $14.9\%$，且零回退、零实心棱柱违规（在线补充材料）。
+几何候选和净空窗口仅依赖于实例，并在求解期间缓存在内存中；轨迹能量和剖面在载荷查询时生成并按查询记忆化。不存储或加载任何轨迹表。提升端点构造取消了“屋顶端点位于膨胀足迹内只能越顶”的限制，并且所有临界层均被搜索、不设固定层数上限。每个返回的剖面按构造满足净空析取和运动学限制，并在所有净空断点、实现段端点、稠密采样点以及与实心 LOD1 棱柱的对比中检查。在 60 节点确定性 108 查询样本上，相对此前最佳规划器配置，HLCO 使可行弧段能量平均降低 $21.8\%$（中位数 $0.6\%$，最大值 $94.5\%$，$54/108$ 个查询改善超过 $1\%$），$108/108$ 条轨迹可行、零实心棱柱违规，连续路径平均认证间隙由旧割的 $7.27\%$ 降至 $5.38\%$；全部数值细节与证明见补充材料第 S12 节和 \texttt{docs/theory/continuous\_3d\_path\_oracle.md}。
 
 遵循开放地理空间信息联盟（Open Geospatial Consortium, OGC）CityGML 标准的 LOD1 约定 \citep{groger2012citygml}，建筑为实心垂直棱柱 $\mathcal{O} = \{O_1, \dots, O_M\}$，其中 $O_b = \mathcal{O}_b^{\mathrm{fp}} \times [0, z_b]$；天桥保守地建模为全高棱柱。沿每个可容许剖面的水平飞行段，每个障碍必须至少通过侧向裕度 \eqref{eq:clear_lateral} 或屋顶裕度 \eqref{eq:clear_vertical} 之一获得净空 \citep{bauranov2021designing}：
 \begin{equation}\label{eq:clear_union}
@@ -378,50 +380,60 @@ z_{ij}(s) &\ge z_b + z_{\mathrm{safe}} \quad\text{（越顶飞行）}, \label{eq
 \begin{equation}\label{eq:bypass_geodesic_length}
 L_{ij} = \sum_{p=1}^{n_w} \|\boldsymbol{\omega}_p - \boldsymbol{\omega}_{p-1}\|_2,
 \end{equation}
-其中 $\Upsilon_{ij} = (\boldsymbol{\omega}_0, \boldsymbol{\omega}_1, \dots, \boldsymbol{\omega}_{n_w})$，$\boldsymbol{\omega}_0 = \mathbf{p}_i$，$\boldsymbol{\omega}_{n_w} = \mathbf{p}_j$，表示在切线可见性图上绕行建筑轮廓的二维航点序列。
-水平绕行测地线沿飞行段实现式~\eqref{eq:clear_lateral}，而垂直越顶天花板在每个进入轮廓的窗口上实现式~\eqref{eq:clear_vertical}；当且仅当下面的视线检验证明沿直线段满足侧向替代（或屋顶净空）时，直接剖面才可容许。
+其中 $\Upsilon_{ij} = (\boldsymbol{\omega}_0, \boldsymbol{\omega}_1, \dots, \boldsymbol{\omega}_{n_w})$ 为候选水平折线，$\boldsymbol{\omega}_0=\mathbf{p}_i^{xy}$，$\boldsymbol{\omega}_{n_w}=\mathbf{p}_j^{xy}$。对任意折线，闭窗净空剖面 $h_{\pi}(s)$ 是包含 $\boldsymbol{\ell}_{ij}(s)$ 的所有 $d_{\mathrm{safe}}$ 膨胀足迹所要求的屋顶净空高度逐点最大值；连续高度剖面 $z(s)$ 沿飞行段可行当且仅当在每个闭窗上 $z(s)\ge h_{\pi}(s)$。若直线段的水平投影在非退化区间 $[s_0,s_1]$ 上进入膨胀足迹内部，且 $\min\{z(s_0),z(s_1)\}<H_b$，则该直线段被障碍 $O_b$ 遮挡；由于 $z$ 在恒定坡度段上是线性的，端点检查是精确的。水平绕行与临界层折线沿飞行段实现式~\eqref{eq:clear_lateral}，而净空剖面在每个进入足迹的窗口上实现式~\eqref{eq:clear_vertical}。
 
-若直线段的水平投影在非退化区间 $[s_0, s_1] \subseteq [0, L_{ij}]$ 上进入 $d_{\mathrm{safe}}$ 膨胀轮廓 $\mathcal{O}_b^{\mathrm{fp}} \oplus \mathbb{B}(d_{\mathrm{safe}})$ 的内部，且该区间内高度违反屋顶净空 $\min\{ z_{ij}(s_0),\, z_{ij}(s_1) \} < z_b + z_{\mathrm{safe}}$，则该直线段被障碍 $O_b$ 遮挡。由于高度沿直线段是线性的，检查两个端点即可精确判定。
-
-无遮挡弧段可采用直接剖面——长度为 $L_{ij} = \|\mathbf{p}_j - \mathbf{p}_i\|_2$、恒定坡度高度 $z_{ij}(s) = z_i + z'_{ij} s$ 的直线段——只要 $z'_{ij}$ 满足航迹角限制（$\tan \gamma_{\mathrm{climb}}$，$-\tan \gamma_{\mathrm{desc}}$）且 $v_z = z'_{ij} v_h$ 位于包络 $\mathcal{V}_z$ 内，该包络排除了涡环状态带（在线补充材料表 S5.2）。
-
-对于绕行候选，轮廓被膨胀为 $\mathcal{O}_b^{\mathrm{fp}} \oplus \mathbb{B}(d_{\mathrm{safe}})$（斜接连接，限值 $2$；凸角最多膨胀 $\sqrt{2}\,d_{\mathrm{safe}}$，严格保守）。随后在切线可见性图上用欧氏启发式的 $A^*$ 搜索，所得测地线 $\boldsymbol{\ell}^{\mathrm{bp}}_{ij}(s)$（$L_{ij} \ge d_{ij}$）逐段验证，因此式~\eqref{eq:clear_lateral} 全局成立。若端点位于轮廓内（例如屋顶垂直起降点），则绕行不可行，仅剩越顶。
-
-对被遮挡弧段，令 $\mathcal{O}_{ij} \subseteq \mathcal{O}$ 表示阻挡障碍集合，并定义屋顶净空天花板 $\tilde{z}_{ij} = \max_{O_b \in \mathcal{O}_{ij}} (z_b + z_{\mathrm{safe}})$。越顶剖面从 $z_i$ 爬升至峰值高度 $z_{ij}^{\mathrm{peak}} = \max\{ \tilde{z}_{ij},\, z_i,\, z_j \}$，然后下降至 $z_j$，从而保证在每个阻挡轮廓上满足式~\eqref{eq:clear_vertical}。当第一个阻挡轮廓之前可用的水平距离（\emph{进入窗口}）和最后一个阻挡轮廓之后可用的水平距离（\emph{退出窗口}）足以容纳爬升/下降段的投影水平位移时，爬升段和下降段为斜线，其斜率分别受 $\tan \gamma_{\mathrm{climb}}$ 和 $\tan \gamma_{\mathrm{desc}}$ 限制；否则，采用以最佳能量--距离垂直速度进行的垂直起降（vertical takeoff and landing, VTOL）过渡，并结合以认证包络速度进行的平飞巡航。
-
-弧段能量 $c_{ij}(w)$ 是容许剖面族上的最小值，
-\begin{equation}\label{eq:profile_min}
-c_{ij}(w) = \min_{(v_h, z'_{ij}) \in \mathcal{F}_{ij}} \int_0^{L_{ij}} \frac{P_{\mathrm{BEMT}}\big( v_h(s),\, v_h(s) z'_{ij}(s),\, W(w) \big)}{v_h(s)}\, \mathrm{d}s,
+在候选折线的离散化 $s_0<\dots<s_N$ 上，HLCO 求解凸化连续高度问题
+\begin{equation}\label{eq:height_lp}
+\min_{z_i\ge l_i}\ \sum_{i=0}^{N-1} \Delta s_i\,\psi^{**}\!\left(\frac{z_{i+1}-z_i}{\Delta s_i},W\right)
++\beta_{\mathrm{up}}(z_0-z_a)+\beta_{\mathrm{dn}}(z_N-z_b),
 \end{equation}
-其中瞬态动能项由定理~\ref{thm:kinetic} 消失，$\mathcal{F}_{ij}$ 收集水平空速界 $v_h(s) \in (0, v_h^{\max}]$、垂直速度包络 $v_z(s) = v_h(s) z'_{ij}(s) \in \mathcal{V}_z$、爬升和下降俯仰限制以及净空约束~\eqref{eq:clear_lateral}--\eqref{eq:clear_vertical}。在实现中，恒定坡度直接候选在 $[4, v_h^{\max}]$ m/s 的精细速度网格上评估，能量最优区间即位于此，垂直段使用下文的能量--距离最优速度。比较三种候选剖面：(i) 速度为式~\eqref{eq:pmp_opt_vh} 中 $v_h^*$ 的恒定坡度直接剖面；(ii) 三阶段剖面，包括以 $v_z^{\mathrm{climb},*} = \arg\min_{v_z \in \mathcal{V}_z^{\mathrm{climb}}} P_{\mathrm{BEMT}}(0, v_z, W)/v_z$ 爬升、以 $v_h^{\max}$ 平飞巡航、以 $v_z^{\mathrm{desc},*} = \arg\min_{v_z \in \mathcal{V}_z^{\mathrm{desc}}} P_{\mathrm{BEMT}}(0, v_z, W)/|v_z|$ 下降，满足 $L_{ij} = L_{\mathrm{climb}} + L_{\mathrm{cruise}} + L_{\mathrm{desc}}$ 以及进入/退出窗口约束；以及 (iii) 水平净空不足时的 VTOL 应急剖面，其能量为 $c_{ij}^{\mathrm{VTOL}}(w) = \frac{P_{\mathrm{BEMT}}(0, v_z^{\mathrm{climb},*}, W)}{v_z^{\mathrm{climb},*}} \Delta z_{\mathrm{climb}} + \frac{P_{\mathrm{BEMT}}(v_h^{\max}, 0, W)}{v_h^{\max}} L_{\mathrm{cruise}} + \frac{P_{\mathrm{BEMT}}(0, v_z^{\mathrm{desc},*}, W)}{|v_z^{\mathrm{desc},*}|} \Delta z_{\mathrm{desc}}$。这里 $\mathcal{V}_z^{\mathrm{climb}} \subset \mathcal{V}_z$ 和 $\mathcal{V}_z^{\mathrm{desc}} \subset \mathcal{V}_z$ 分别是垂直速度包络的爬升（正）和下降（负）部分。预言机返回最小化分支（直接、绕行或越顶）及其连续剖面和能量 $c_{ij}(w)$，并缓存在内存中。
+其中 $z_a,z_b$ 为物理端点高度，$l_i=h_{\pi}(s_i)$ 为内部下界，$l_0=\max(h_{\pi}(0),z_a)$，$l_N=\max(h_{\pi}(L_{ij}),z_b)$，$\psi^{**}$ 是 BEMT 单位距离能耗函数 $\psi(r,W)$ 在可行坡度集 $\{0\}\cup[-R_{\max},-R_{\mathrm{dead}}]\cup[R_{\mathrm{dead}},R_{\max}]$ 上的凸包络（排除涡环状态带），$\beta_{\mathrm{up}},\beta_{\mathrm{dn}}$ 为最优纯垂直能量率。其 Fenchel 对偶为可分离凹等调问题
+\begin{equation}\label{eq:pava_dual}
+\max_{p_i}\ \beta_{\mathrm{up}}(l_0-z_a)+\beta_{\mathrm{dn}}(l_N-z_b)
++\sum_{i=0}^{N-1}\left[p_i(l_{i+1}-l_i)-\Delta s_i\,\psi^{*}(p_i,W)\right]
+\quad\text{s.t.}\quad \beta_{\mathrm{up}}\ge p_0\ge\cdots\ge p_{N-1}\ge-\beta_{\mathrm{dn}},
+\end{equation}
+该问题由 pool-adjacent-violators（PAVA）算法在 $O(N\log N)$ 时间内精确求解；由块坡度区间进行 taut-string 重建可恢复原问题剖面。强对偶与互补松弛表明 PAVA 输出与完整 LP 最优值相同，而下文的 T-2 双坡度实现将其转化为物理可行的分段线性剖面。
+
+对于水平空速为 $v_h^\tau(s)$、垂直速度为 $v_z^\tau(s)=v_h^\tau(s)z'_{ij}(s)$ 的已验证候选轨迹 $\tau$，令
+\begin{equation}\label{eq:profile_energy}
+E_{ij}(\tau;w) = \int_0^{L_{ij}(\tau)} \frac{P_{\mathrm{BEMT}}\big( v_h^\tau(s),\, v_z^\tau(s),\, W(w) \big)}{v_h^\tau(s)}\, \mathrm{d}s
+\end{equation}
+表示其飞行能量；瞬态动能项由定理~\ref{thm:kinetic} 消失，终端垂直段按 $\beta_{\mathrm{up}},\beta_{\mathrm{dn}}$ 计价。在线规划器评估有限候选族 $\mathcal{T}_{ij}^{\mathcal P}$，包括直接/越顶剖面、完整水平绕行层（临界层 $h=0$）以及所有临界高度层 $h\in\{H_b\}$（避开更高屋顶而允许飞越较低屋顶）。每个候选满足水平空速界 $v_h(s)\in(0,v_h^{\max}]$、垂直速度包络 $v_z(s)\in\mathcal{V}_z$、爬升/下降俯仰限制以及净空约束~\eqref{eq:clear_lateral}--\eqref{eq:clear_vertical}；所有候选都被评估（无 top-$k$ 截断）。规划器生成的弧段能量为
+\begin{equation}\label{eq:profile_min}
+c_{ij}^{\mathcal P}(w) = \min_{\tau \in \mathcal{T}_{ij}^{\mathcal P}} E_{ij}(\tau;w).
+\end{equation}
+后文在路由模型中记 $c_{ij}(w)\equiv c_{ij}^{\mathcal P}(w)$。所有容许剖面上的连续下确界记为 $c_{ij}^{\mathrm{cont}}(w)$，仅在第~\ref{subsec:guarantee_scope} 节作为参照使用，不是被认证对象。预言机返回最小化分支（直接、绕行或越顶）及其显式折线、实现高度剖面和能量 $c_{ij}(w)$，并缓存在内存中。两个结构事实支配有限层候选族：从侧向栅格移除端点覆盖足迹允许先垂直起飞与到达，且不排除对非宿主足迹可行的轨迹（引理~5）；以 $0.75\Delta$ 缓冲层栅格并做可见性拉直保持每条返回层折线的侧向净空（引理~6）；两者均不声称对所有连续水平路径的完备性。
 
 \begin{proposition}[凸化高度剖面的 T-2 物理实现]\label{prop:t2_realization}
-设区间 $I$ 上的一个凸化 LP 片段在相邻可行凸包络断点 $r_1<r_2$ 之间具有恒定斜率 $\bar r$。将 $I$ 拆分为长度为 $\alpha|I|$、斜率为 $r_2$ 的第一子片段和长度为 $(1-\alpha)|I|$、斜率为 $r_1$ 的第二子片段，其中 $\alpha=(\bar r-r_1)/(r_2-r_1)$，可保持两端高度，保持在 LP 弦线或以上（因而高于 $h(s)$），并将 LP 能量保持在包络近似容差以内。该构造由 \texttt{realize\_height\_profile} 实现；证明见在线补充材料命题~2。
+设区间 $I$ 上的一个凸化 LP 片段在相邻可行凸包络断点 $r_1<r_2$ 之间具有恒定斜率 $\bar r$。将 $I$ 拆分为长度为 $\alpha|I|$、斜率为 $r_2$ 的第一子片段和长度为 $(1-\alpha)|I|$、斜率为 $r_1$ 的第二子片段，其中 $\alpha=(\bar r-r_1)/(r_2-r_1)$，可保持两端高度，保持在 LP 弦线或以上（因而高于 $h(s)$），并将 LP 能量保持在包络近似容差以内。该构造由 \texttt{realize\_height\_profile} 实现；证明见补充材料命题~2。
 \end{proposition}
 
 \emph{与优化模型的关系。}
-由于规划器在声明的类别内返回无碰撞、角度可行的轨迹，下文约束~\eqref{eq:cons_geo_clearance} 是弧段级几何可行性的必要三维距离松弛，每次查询都构造性地满足它；它并非在 MINLP 内部求解的连续约束。定理~S5.6 的认证平面界还提供每次查询的安全检查：满足 $ub < lb - 10^{-3}\max(1,ub)$ 的候选被拒绝，而没有通过候选的查询被标记为回退（所报告实验中未出现）。第~\ref{sec:method} 节的下界由声明的规划器类弧段成本 $\hat c^{\mathcal{P}}_{ij}(w)$ 经定理~\ref{thm:farley}--\ref{thm:decoupling_legitimacy} 计算。第~\ref{subsec:guarantee_scope} 节陈述其范围：该界认证声明的轨迹类模型内的最优性，而路径无关仿射界~\eqref{eq:universal_arc_lb} 夹逼任意连续轨迹。电池预算 $E_{\mathrm{usable}}$ 在定价中作为硬资源约束执行，并由约束~\eqref{eq:cons_energy_propagate}--\eqref{eq:cons_energy_bound} 形式化。
+由于规划器在声明的类别内返回无碰撞、角度可行的轨迹，下文约束~\eqref{eq:cons_geo_clearance} 是弧段级几何可行性的必要三维距离松弛，每次查询都构造性地满足它；它并非在 MINLP 内部求解的连续约束。定理~S1 的仿射包络界还提供每次查询的安全检查：满足 $ub < lb - 10^{-3}\max(1,ub)$ 的候选被拒绝，而没有通过候选的查询被标记为回退（所报告实验中未出现）。第~\ref{sec:method} 节的下界由声明的规划器类弧段成本 $\hat c^{\mathcal{P}}_{ij}(w)$ 经定理~\ref{thm:farley}--\ref{thm:decoupling_legitimacy} 计算。第~\ref{subsec:guarantee_scope} 节陈述其范围：该界认证声明的轨迹类模型内的最优性，而路径无关仿射界~\eqref{eq:universal_arc_lb} 夹逼任意连续轨迹。电池预算 $E_{\mathrm{usable}}$ 在定价中作为硬资源约束执行，并由约束~\eqref{eq:cons_energy_propagate}--\eqref{eq:cons_energy_bound} 形式化。
 
 \subsection{保证范围：模型类证书、通用下界与可实现轨迹}\label{subsec:guarantee_scope}
 
 必须区分三个对象：规划器生成的路由模型、给出上界的显式可行轨迹，以及对所有连续轨迹有效的仿射包络。
 
 \textbf{(A) 在线规划器成本模型及其认证间隙。}
-对于每个有向对 $(i,j)$ 和载荷 $w$，在线规划器在查询时从有限候选集中评估一条经过验证的三维轨迹：(i) 具有连续高度垂直剖面的水平直线段（直接或越顶）；(ii) 绕闵可夫斯基膨胀轮廓的切线可见性绕行测地线；(iii) 仅避开高于临界屋顶加净空层的建筑的分层活动障碍路径；以及在密集走廊中，带视线拉直的粗网格-$A^*$ 绕行折线。沿每个水平候选，高度剖面由快速解析爬升/巡航/下降构造（默认）或带 T-2 双坡度实现的凸化连续高度 LP（精化选项，在组件研究中评估）获得。规划器返回能量最小的已验证候选及其航点折线、高度剖面、分支标签和净空裕度。令 $c_{ij}^{\mathcal{P}}(w)$ 为规划器在其默认快速剖面下返回的能量，$\hat c_{ij}^{\mathcal{P}}(w)=c_{ij}^{\mathcal{P}}(w)+e_j^{\mathrm{hov}}(w)$。本文研究的路由模型是采用这些规划器生成弧段成本的集合划分问题；我们称之为\emph{规划器成本模型}。我们不声称有限候选集能达到所有几何路径上的下确界，也不声称对任意连续轨迹的最优性。
+对于每个有向对 $(i,j)$ 和载荷 $w$，HLCO 在查询时从有限候选集中评估一条经过验证的三维轨迹：(i) 具有连续高度垂直剖面的水平直线段（直接或越顶）；(ii) 绕 $d_{\mathrm{safe}}$ 膨胀轮廓的完整水平绕行层；(iii) 避开更高膨胀足迹而允许飞越较低屋顶的所有临界高度层。端点覆盖足迹从侧向栅格中提升，其屋顶净空通过终端垂直机动强制执行。沿每条候选折线，高度剖面由式~\eqref{eq:height_lp}--\eqref{eq:pava_dual} 的精确 PAVA 对偶解及 T-2 双坡度实现获得；所有候选都被评估。规划器返回能量最小的已验证候选及其航点折线、高度剖面、分支标签和净空裕度。令 $c_{ij}^{\mathcal{P}}(w)$ 为规划器返回的能量，$\hat c_{ij}^{\mathcal{P}}(w)=c_{ij}^{\mathcal{P}}(w)+e_j^{\mathrm{hov}}(w)$。本文研究的路由模型是采用这些规划器生成弧段成本的集合划分问题；我们称之为\emph{规划器成本模型}。我们不声称有限候选集能达到所有几何路径上的下确界，也不声称对任意连续轨迹的最优性。
 
-在九单元实验中，规划器在 21 个载荷锚点 $q\in\{0,Q_{\max}/20,\dots,Q_{\max}\}$ 上评估，锚点之间的弧段成本由分段线性插值得到；该 21 锚点表由按查询的轨迹评估构建，并在求解期间保存在内存中。第~\ref{subsubsec:tensor_ssot} 节的惰性精确查询模式在实现的后缀载荷处查询规划器，用于 10 客户验证和惰性接口运行；在这些实例上，载荷精确最优值与 21 锚点网格最优值相差 $3$--$6\,\mathrm{J}$（表~\ref{tab:exact_verify} 和 S5.5）。所有路由结果（包括分支定价下界和认证间隙）均针对规划器成本模型；在九单元实验中，所认证的对象是其 21 锚点分段线性表示。定理~\ref{thm:farley} 的 Farley 界以及在线补充材料引理~3/命题~1 的认证 DP 对该成本模型有效。它们\emph{不是}对任意连续三维路径最优性的断言：规划器候选之外的轨迹可能更便宜，水平路径类完备性仍是显式局限。
+在九单元实验中，规划器在 21 个载荷锚点 $q\in\{0,Q_{\max}/20,\dots,Q_{\max}\}$ 上评估，锚点之间的弧段成本由分段线性插值得到；该 21 锚点表由按查询的轨迹评估构建，并在求解期间保存在内存中。我们将所得插值弧段成本记为 $c_{ij}^{\mathcal P,21}(w)$，并称相应的集合划分问题为\emph{21 锚点规划器成本模型}。第~\ref{subsubsec:tensor_ssot} 节的惰性精确查询模式在实现的后缀载荷处查询规划器，用于惰性接口运行；10 客户验证则将载荷精确 DP 与急切 21 锚点网格对比，两者最优值相差 $4.7$--$5.7\,\mathrm{J}$（表~\ref{tab:exact_verify} 和表~S5）。所有路由结果（包括分支定价下界和认证间隙）均针对规划器成本模型；在九单元实验中，所认证的对象是采用弧段成本 $c_{ij}^{\mathcal P,21}(w)$ 的 21 锚点规划器成本模型。定理~\ref{thm:farley} 的 Farley 界以及补充材料引理~3/命题~1 的认证 DP 对该成本模型有效。它们\emph{不是}对任意连续三维路径最优性的断言：规划器候选之外的轨迹可能更便宜，水平路径类完备性仍是显式局限。
 
 \textbf{(B) 可实现轨迹与上界。}
-在锚点或实现载荷处的每次规划器查询都返回一条显式连续轨迹及其实现的分支、剖面和能量。沿水平飞行段，轨迹满足净空析取~\eqref{eq:clear_union}；终端垂直起降段避开实心棱柱，如第~\ref{subsec:trajectory} 节所述。每个报告的调度还按实现的航段载荷通过在线规划器额外回放（第~\ref{subsec:model_value} 节）；回放的机队能量在 $5\,\mathrm{kJ}$ 以内复现求解器上界，且每条路径遵守电池上限。由于这些轨迹在连续飞行模型中可行（除终端停机坪约定外），调度的能量是连续路由问题最优能量的有效上界，而不仅是规划器成本模型最优能量的上界。在惰性模式下，预言机提供用于每条路径电池门限的弧段成本；在九单元急切实验中，21 锚点表用于门限，而在实现航段载荷下的独立回放检查报告的路径与电池上限。
+在锚点或实现载荷处的每次规划器查询都返回一条显式连续轨迹及其实现的分支、剖面和能量。沿水平飞行段，轨迹满足净空析取~\eqref{eq:clear_union}；终端垂直起降段避开实心棱柱，如第~\ref{subsec:trajectory} 节所述。每个报告的调度还按实现的航段载荷通过在线规划器额外回放（第~\ref{subsec:model_value} 节）；回放的机队能量在 $5\,\mathrm{kJ}$ 以内复现求解器上界，且每条路径遵守电池上限。由于这些显式轨迹在连续飞行模型中可行（除终端停机坪约定外），调度的回放能量是连续路由问题最优能量的有效上界；求解器报告的上界是 21 锚点规划器成本模型的值，并与该回放相差不超过 $5\,\mathrm{kJ}$。在惰性模式下，预言机提供用于每条路径电池门限的弧段成本；在九单元急切实验中，21 锚点表用于门限，而在实现航段载荷下的独立回放检查报告的路径与电池上限。
 
 \textbf{(C) 通用连续路径下界。}
-与规划器成本模型分开，BEMT 功率包络的认证仿射下逼近对每条弧段和载荷给出弧段能量下界
+与规划器成本模型分开，定理~S1 的认证仿射界对每条弧段和载荷给出弧段能量下界
 \begin{equation}\label{eq:universal_arc_lb}
 \underline{c}_{ij}(w)\;\le\;
 \inf_{\tau\in\mathcal{F}_{ij}}\int_0^{T(\tau)}
 P_{\mathrm{BEMT}}\!\big(v_h(t),v_z(t),W(w)\big)\,\mathrm{d}t,
 \end{equation}
-其中下确界遍历\emph{所有}具有端点 $\mathbf{p}_i,\mathbf{p}_j$ 的运动学可容许连续轨迹 $\tau$（不仅是规划器候选），且 $\underline{c}_{ij}(w)$ 仅依赖水平欧氏距离 $d_{ij}^{xy}=\|\mathbf{p}_j^{xy}-\mathbf{p}_i^{xy}\|_2$、净高度变化 $\Delta z_{ij}=z_j-z_i$ 和总重量 $W(w)$；加上认证悬停下界即得路径无关的弧段下界。还提供障碍感知增强：对每个阻挡的膨胀轮廓，每条可行连续轨迹要么保持在其侧向边界之外，要么进入该边界并达到屋顶净空。在三个垂直速度分支和认证 20 平面 BEMT 包络上的小型时间分配 LP 为每个分支给出下界，水平下界取欧氏距离或单障碍外部测地线；对分支取最小、对阻挡轮廓取最大，即得到对所有模型可行连续轨迹有效的弧段下界，这些轨迹的垂直速度几乎处处满足涡环状态排除 $v_z\in[-3,-0.5]\cup\{0\}\cup[0.5,6]\,\mathrm{m/s}$，且其净空是相对于 $d_{\mathrm{safe}}$ 膨胀轮廓定义的。任何由 $\underline{c}_{ij}(w)$ 组合而成的优化界对无限制连续飞行问题都有效，但它通常比规划器成本界更松，因为它丢弃了几何绕行和净空信息。
+其中下确界遍历\emph{所有}具有端点 $\mathbf{p}_i,\mathbf{p}_j$ 的运动学可容许连续轨迹 $\tau$（不仅是规划器候选），其垂直速度几乎处处满足涡环状态排除 $v_z\in[-3,-0.5]\cup\{0\}\cup[0.5,6]\,\mathrm{m/s}$。障碍盲版本 $\underline{c}^{\mathrm{base}}_{ij}(w)$ 仅依赖水平欧氏距离 $d_{ij}^{xy}=\|\mathbf{p}_j^{xy}-\mathbf{p}_i^{xy}\|_2$、净高度变化 $\Delta z_{ij}=z_j-z_i$ 和总重量 $W(w)$；它由 21 个权重单元上的权重自适应、区间认证包络的三分支时间分配 LP 计算。加上认证悬停下界即得路径无关的弧段下界。
+
+强化障碍感知界结合三种有效构造。第一，令 $\mathcal{B}$ 为任意有限建筑子集（实现中保留距离直飞走廊最近的至多固定数量非强制局部建筑；\emph{任意}子集都是可靠的），令 $\mathcal{F}$ 为端点强制集，即原始足迹严格位于某端点真实 $d_{\mathrm{safe}}$ 偏移内的所有建筑（$\operatorname{dist}_2(\mathbf p^{xy},\mathcal O_b^{\mathrm{fp}})<d_{\mathrm{safe}}-\varepsilon$）。对每个 $b\in\mathcal{B}$，令 $P_b$ 为实心足迹以半径 $d_{\mathrm{safe}}-0.01<d_{\mathrm{safe}}$ 向内斜切的内足迹，因此 $P_b$ 严格包含于真实禁止侧向集内。令 $G(A)$ 为避开 $b\in A$ 的 $P_b$ 并集的最短水平路径，由向量化保守可见图下界计算。对每个临界高度 $h\in\{-\infty\}\cup\{H_b:b\in\mathcal{B}\}$，每条模型可行轨迹要么避开 $\mathcal{B}_h=\{b\in\mathcal{B}\setminus\mathcal{F}:H_b>h\}$ 中所有建筑，要么产生至少达到峰值净空的垂直爬升/下降；因此阈值析取只需评估 $|\mathcal{B}|+1$ 种情况而非 $2^{|\mathcal{B}|}$ 个子集 \citep{balas1979disjunctive,deberg2008computational}。第二，若某端点严格位于一栋高度 $H_b$ 高于端点高度的建筑真实偏移内，则轨迹连续性与禁止侧向集迫使在水平飞行开始前执行正的终端垂直机动（$v_h=0$，在终点对称）。将分支积分分解为强制终端垂直爬升/下降变量（各自在 $L=0$ 处带认证分支外图约束）与过渡变量，可在存在强制机动时给出严格更紧的分裂分支 LP（补充材料命题~4）。第三，障碍盲基础界及此前单障碍/高度阈值割保留在最大值中。由于通用轨迹类允许 $v_h=0$ 的终端垂直段（当 $L_+=0$ 时 $Z_+\le\tan(25^\circ)L_+$ 不成立），通用 LP 刻意不加入总和坡度/俯仰约束。所得界对模型中的每条连续轨迹（包括任意三维路径与垂直终端机动）有效，但相对受限规划器模型仍偏保守；在屋顶端点位于高层邻楼膨胀足迹内的弧段上，有限规划器候选集的成本可能显著高于无限制 LP 松弛，因此剩余间隙同时包含松弛间隙与规划器次优性。补充材料第~S12 节给出完整证明与舍入保护。
 
 三个对象不可互换，类受限的弧段成本本身并不是连续路径最优性证书。
 
@@ -493,14 +505,14 @@ w_{0k}=\sum_{i\in\mathcal{N}}\sum_{j\in\mathcal{N}_0}q_i\,x_{ijk},
 & 0\le E^{\mathrm{ret}}_{0k}\le E_{\mathrm{usable}},
    && \forall k\in\mathcal{K}, \label{eq:cons_energy_bound} \\
 & \operatorname{dist}\!\left(\mathbf{p}_{ij}(s),O_b\right)\ge d_{\mathrm{safe}},
-   && \forall s\in[0,L_{ij}],\;\forall O_b\in\mathcal{O},\;
+   && \forall s\in\mathcal{T}_{ij},\;\forall O_b\in\mathcal{O},\;
       \forall x_{ijk}=1, \label{eq:cons_geo_clearance} \\
 & x_{ijk}\in\{0,1\},
    && \forall (i,j)\in\mathcal{A},\; \forall k\in\mathcal{K}.
       \label{eq:cons_var_binary}
 \end{align}
 \endgroup
-这里 $\mathcal{A}\subseteq(\mathcal{N}_0\times\mathcal{N}_0)\setminus\{(i,i)\}$ 是可行弧集合，$M_w=Q_{\max}+\max_{j\in\mathcal{N}}q_j$（使得两个大 $M$ 载荷不等式在 $x_{ijk}=0$ 时不起作用）；$M_E$ 是足够大的能量大 $M$ 常数（例如大于 $E_{\mathrm{usable}}$ 加最大单弧收费）。
+这里 $\mathcal{A}\subseteq(\mathcal{N}_0\times\mathcal{N}_0)\setminus\{(i,i)\}$ 是可行弧集合，$\mathcal{T}_{ij}\subseteq[0,L_{ij}]$ 是去除起讫垂直起降点终端垂直爬升/下降段后的水平航路区间（第~\ref{subsec:trajectory} 节），$M_w=Q_{\max}+\max_{j\in\mathcal{N}}q_j$（使得两个大 $M$ 载荷不等式在 $x_{ijk}=0$ 时不起作用）；$M_E$ 是足够大的能量大 $M$ 常数（例如大于 $E_{\mathrm{usable}}$ 加最大单弧收费）。
 
 这些约束具有如下作用。目标~\eqref{eq:minlp_obj} 对每条进入客户的弧累加释放前载荷 $w_{ik}$ 下的飞行能量 $c_{ij}(w_{ik})$ 和到达悬停 $e_j^{\mathrm{hov}}(w_{ik})$，再加上空载返回弧 $c_{i0}(0)$；由 \eqref{eq:arrival_departure_load}，它等于 $\sum_k\sum_{(i,j)\in r_k}\hat{c}_{ij}(w_{ik})$，即集合划分主问题~\eqref{eq:sp_obj} 的路径成本 $c_r$ 以及第~\ref{subsubsec:label_extension} 节后向定价递推的路径成本。约束~\eqref{eq:cons_visit_once} 将每个客户分配给恰好一架无人机，约束~\eqref{eq:cons_depot_leave}--\eqref{eq:cons_depot_return} 在仓库和客户处强制流守恒。
 
@@ -555,17 +567,17 @@ MP 的线性松弛（记为 RMP）通过列生成迭代求解。每次迭代，R
 \begin{equation}\label{eq:rc_formula}
 \bar{c}_r = c_r - \sum_{i \in \mathcal{N}} a_{ir} \pi_i^{(\iota)} - \Sigma^{(\iota)}.
 \end{equation}
-这里相同的机队割贡献表现为主问题公式~\eqref{eq:sp_fleet} 中的拉格朗日乘子 $\mu_0$（其中 $\mu_0 \ge 0$，因为 MP 只包含机队上界割），两种符号约定通过 $\mu_0 = -\Sigma^{(\iota)}$ 联系；因此式~\eqref{eq:reduced_cost} 与式~\eqref{eq:rc_formula} 定义相同的检验数。
+当下界机队割未激活（$y_1=0$）时，主问题乘子满足 $\mu_0=-y_0=-\Sigma^{(\iota)}$。一般地 $\Sigma^{(\iota)}=y_0+y_1$，RMP 检验数为 $\bar c_r=c_r-\sum_{i\in\mathcal N}a_{ir}\pi_i^{(\iota)}-(y_0+y_1)$；主问题乘子 $\mu_0$ 只对应 $-y_0$。
 
 \subsubsection{双通道在线预言机与惰性弧段成本评估}\label{subsubsec:tensor_ssot}
 所有飞行成本 $c_{ij}(w)$ 和悬停支出 $e_j^{\mathrm{hov}}(w)$ 都来自同一个双通道在线预言机。在惰性精确查询模式下，\emph{上界通道}在实现的后缀载荷处查询轨迹规划器，返回一条显式已验证三维轨迹的能量，将释放前到达悬停折叠进 $\hat{c}_{ij}(w) = c_{ij}(w) + e_j^{\mathrm{hov}}(w)$（本文公式均以未折叠形式陈述），并在求解期间将查询记忆在内存中。列成本、RMP 目标、当前解更新和每条路径的电池门限使用该通道。
 
 \emph{下界通道}维护一个具有地板锚点语义的 21 点载荷网格可容许下估计器：它由认证仿射 BEMT 包络初始化（并可在求解开始时由同一规划器构建的粗 5 节点在线下界缓存预热，不依赖任何存储文件），并随着精确查询的到来和行的精化而惰性收紧。定价完成界、$A^*$ 启发式和 Farley/DP 认证仅使用该下界通道。
 
-保持通道分离可防止启发式轨迹或收紧的界破坏认证：报告的目标值和电池可行性总是来自精确通道，而每个认证下界都是可容许下估计器。不存储或加载全对轨迹或能量张量，且 DP/Farley 界在在线精化下仍然有效。九单元实验使用急切的内存变体：求解开始时规划器填入 21 锚点成本表（21 个载荷层上的弧段能量），求解器在锚点之间使用分段线性插值。上述惰性精确查询双通道模式在 10 客户验证和惰性接口运行中得到检验；第~\ref{subsubsec:exact_verification} 节报告载荷精确最优值与 21 锚点最优值之间的差异。
+保持通道分离可防止启发式轨迹或收紧的界破坏认证：报告的目标值和电池可行性总是来自精确通道，而每个认证下界都是可容许下估计器。不持久化或从磁盘加载全对轨迹表；急切变体在求解开始时于内存构造 21 锚点能量表，惰性变体按需查询规划器。DP/Farley 界在在线精化下仍然有效。九单元实验使用急切的内存变体：求解开始时规划器填入 21 锚点成本表（21 个载荷层上的弧段能量），求解器在锚点之间使用分段线性插值。上述惰性精确查询双通道模式在 10 客户验证和惰性接口运行中得到检验；第~\ref{subsubsec:exact_verification} 节报告载荷精确最优值与 21 锚点最优值之间的差异。
 
 \begin{lemma}[双通道预言机的惰性收紧可容许性]\label{lem:lazy_admissibility}
-若每个候选轨迹能量随载荷非减，则规划的模型收费非减；一个初始时在每个锚点低于真实收费的非减地板锚点表，在任何序列的精确查询更新 $L^k\leftarrow\max(L^k,c^{\mathcal P}(\hat q))$（针对锚点 $q_k\ge\hat q$）之后以及精确行精化之后，仍然是可容许的逐点下界。因此，由下界通道计算的 Farley/DP 界在任意惰性更新下仍然有效，且每行至多需要 21 次精确预言机查询。证明见在线补充材料引理~4。
+若每个候选轨迹能量随载荷非减，则规划的模型收费非减；一个初始时在每个锚点低于真实收费的非减地板锚点表，在任何序列的精确查询更新 $L^k\leftarrow\max(L^k,c^{\mathcal P}(\hat q))$（针对锚点 $q_k\ge\hat q$）之后以及精确行精化之后，仍然是可容许的逐点下界。因此，由下界通道计算的 Farley/DP 界在任意惰性更新下仍然有效，且每行至多需要 21 次精确预言机查询。证明见补充材料引理~4。
 \end{lemma}
 
 \subsection{对偶稳定化列生成与随时界认证}\label{subsec:dual_stabilization}
@@ -641,14 +653,14 @@ P_{uv}=\sum_{S:\,u\notin S,\,v\in S}\alpha_S,\qquad
 \begin{equation}\label{eq:sri3}
 \sum_{r\in\Omega_E}\left\lfloor\frac{|r\cap S|}{2}\right\rfloor\lambda_r\;\le\;1.
 \end{equation}
-整数集合划分中的两条不同路径不能同时访问一个三客户集合中的至少两个成员，因此 \eqref{eq:sri3} 有效；它不能由纯弧可加族推出，且会被分数路径组合违反（补充材料第~S5 节报告分离诊断）。令 $y_S\le0$ 为 \eqref{eq:sri3} 的 RMP 乘子，$p_S=-y_S\ge0$；精确割增广检验数为
+整数集合划分中的两条不同路径不能同时访问一个三客户集合中的至少两个成员，因此 \eqref{eq:sri3} 有效；它不能由纯弧可加族推出，且会被分数路径组合违反（补充材料第 S12.1 节报告分离诊断）。令 $y_S\le0$ 为 \eqref{eq:sri3} 的 RMP 乘子，$p_S=-y_S\ge0$；精确割增广检验数为
 \begin{equation}\label{eq:rc_sri}
 \bar c_r^{\mathrm{exact}}=\bar c_r-\sum_S y_S\!\left\lfloor\frac{|r\cap S|}{2}\right\rfloor
 =\bar c_r^{\mathrm{relax}}+\sum_S p_S\!\left\lfloor\frac{|r\cap S|}{2}\right\rfloor,
 \end{equation}
 其中 $\bar c_r^{\mathrm{relax}}$ 是 \eqref{eq:entry_adj} 中经进入弧调整的表达式。由于 $p_S\ge0$ 且割系数非负，逐点有 $\bar c_r^{\mathrm{relax}}\le\bar c_r^{\mathrm{exact}}$。因此，定价游走松弛上 $\bar c_r^{\mathrm{relax}}$ 的最小值是精确割增广最小值的有效下估计，并保持定理~\ref{thm:farley} 的 Farley 证书。对于小型活跃割池，引擎还通过将后向 DP 标签扩展为每个活跃三元组的三状态自动机（已见成员数 $0/1/2$），在 $1\to2$ 转移上计入 $p_S$，从而精确地为 \eqref{eq:sri3} 定价；状态空间为 $3^m$，在 60 节点网格上活跃池上限为 $m=2$。超过上限时，定价回退到可容许松弛 $\bar c_r^{\mathrm{relax}}$；两条路径连同加性代理 $\lfloor k/2\rfloor\ge k/2-1/2$ 都满足同一 Farley 证明，因为每条路径都返回 $\bar c_r^{\mathrm{exact}}$ 的逐点下界。
 
-实现细节如下。割行用大 $M$ 松弛弹性化，任何活跃松弛都会像覆盖行一样禁用界采样。可选割层在生产实验中默认关闭；所有证明和分离诊断汇总于在线补充材料 S5。
+实现细节如下。割行用大 $M$ 松弛弹性化，任何活跃松弛都会像覆盖行一样禁用界采样。可选割层在生产实验中默认关闭；所有证明和分离诊断汇总于补充材料。
 
 \subsection{能量受限动态定价子问题}\label{subsec:pricing_dabp}
 
@@ -695,12 +707,12 @@ E_h &= E_i + c_{hi}(g_i)+e_i^{\mathrm{hov}}(g_i).
 \qquad
 E_r=E_i+c_{0i}(g_i)+e_i^{\mathrm{hov}}(g_i),
 \end{equation}
-其中 $\Sigma=y_0+y_1$ 是式~\eqref{eq:rc_formula} 的聚合机队对偶（等价地 $-\Sigma=\mu_0$）。仅当 $g_i\le Q_{\max}$ 且 $E_r\le E_{\mathrm{usable}}$ 时闭合才可行；当输出列时，该序列对集合划分主问题还必须初等。沿路径 $0=i_0,i_1,\dots,i_m,0$，$w_{i_t}=g_{i_{t+1}}$，$w_{i_m}=0$，标签成本精确地望远镜求和为主问题和~\eqref{eq:minlp_obj} 中使用的路径成本 $c_r=\sum_{t=0}^{m-1}\big[c_{i_t i_{t+1}}(w_{i_t})+e_{i_{t+1}}^{\mathrm{hov}}(w_{i_t})\big]+c_{i_m0}(0)$。
+其中 $\Sigma=y_0+y_1$ 是式~\eqref{eq:rc_formula} 的聚合机队对偶；当下界机队割未激活时，$-\Sigma=\mu_0=y_0$。仅当 $g_i\le Q_{\max}$ 且 $E_r\le E_{\mathrm{usable}}$ 时闭合才可行；当输出列时，该序列对集合划分主问题还必须初等。沿路径 $0=i_0,i_1,\dots,i_m,0$，$w_{i_t}=g_{i_{t+1}}$，$w_{i_m}=0$，标签成本精确地望远镜求和为主问题和~\eqref{eq:minlp_obj} 中使用的路径成本 $c_r=\sum_{t=0}^{m-1}\big[c_{i_t i_{t+1}}(w_{i_t})+e_{i_{t+1}}^{\mathrm{hov}}(w_{i_t})\big]+c_{i_m0}(0)$。
 
 可行性通过以下界和支配规则强制执行：
 \begin{enumerate}[(a)]
     \item \emph{载荷界}：若初始化时 $q_j>Q_{\max}$，或扩展后 $g_h>Q_{\max}$，立即剪枝该标签。由于后向扩展只能增加后缀载荷（$g_h=g_i+q_h\ge g_i$），违反容量的后缀永远无法补全为容量可行路径。
-    \item \emph{电池硬阈值}：若 $E_i>E_{\mathrm{usable}}$，剪枝该标签。事实上 $E_h=E_i+c_{hi}(g_i)+e_i^{\mathrm{hov}}(g_i)\ge E_i$，因为所有弧段和悬停能量非负；电池耗尽的后缀无法产生可行补全。闭合时，精确门限 $E_i+c_{0i}(g_i)+e_i^{\mathrm{hov}}(g_i)\le E_{\mathrm{usable}}$ 接受每条电池可行路径，并拒绝每条精确插值能量超过预算的路径（在线补充材料~S5 引理~2）。
+    \item \emph{电池硬阈值}：若 $E_i>E_{\mathrm{usable}}$，剪枝该标签。事实上 $E_h=E_i+c_{hi}(g_i)+e_i^{\mathrm{hov}}(g_i)\ge E_i$，因为所有弧段和悬停能量非负；电池耗尽的后缀无法产生可行补全。闭合时，精确门限 $E_i+c_{0i}(g_i)+e_i^{\mathrm{hov}}(g_i)\le E_{\mathrm{usable}}$ 接受每条电池可行路径，并拒绝每条精确插值能量超过预算的路径（补充材料引理~2）。
     \item \emph{Pareto 支配}：在同一节点 $i$（且在同一分支上下文）中，若
     \begin{equation}\label{eq:dominance_rule}
     \bar{c}_i^{(1)}\le\bar{c}_i^{(2)},\quad
@@ -736,7 +748,7 @@ E_r=E_i+c_{0i}(g_i)+e_i^{\mathrm{hov}}(g_i),
 
 \emph{认证与定价注记。}
 (i) 循环内定价 A$^*$ 在式~\eqref{eq:ext_mem} 中使用基数为 $10$ 的静态邻近邻域 $\mathcal{N}_j^{\mathrm{stat}}$；它在以节点和量化载荷为键的桶中比较标签，检查 $\bar c$、记忆包含关系以及精确的整数克载荷（为吞吐量，循环内支配规则中去掉能量坐标）。它输出的每一列在闭合时都通过精确初等性以及当前成本表的精确能量 $E_r\le E_{\mathrm{usable}}$ 复查（惰性模式下为在线预言机查询，急切实验中为 21 锚点插值成本）。从支配中去掉能量坐标只会导致漏掉列（启发式定价的完备性）；它不会产生不可行列，也不会使认证界失效。
-(ii) 对于界认证，细网格后向 DP（以及等价的 Pareto 前沿核）使用动态对偶排序邻域 $\mathcal{N}_j^{\mathrm{dyn}}$ 和向下取整量化的后缀载荷；前沿核在 $(\bar c,g,E)$ 上施加完整四维支配~\eqref{eq:dominance_rule} 与细网格能量，而能量不敏感的旧版 DP 去掉能量坐标。在能量感知核中，细网格弧段能量是当前成本表真实弧段能量的逐路径下估计（向下取整量化载荷，单调插值；在线补充材料~S5 引理~3），因此 $E^{\mathrm{f}}_r\le E^{\mathrm{true}}_r$：硬剪枝 $E^{\mathrm{f}}>E_{\mathrm{usable}}$ 和松弛闭合门限不会丢弃任何真正可行的路径，且 $\Omega_E$ 中的每条路径都保留在游走空间中。因此认证值 $\hat\mu$ 是 $\min_{r\in\Omega_E}\bar c_r$ 的有效下估计，支撑 Farley 界和定理~\ref{thm:decoupling_legitimacy}；恢复出的非初等或未通过当前成本表精确能量门限的游走被丢弃，绝不作为列使用。$ng$ 松弛论证与邻域大小无关，因为任何邻域都将所有初等路径保留在游走空间中（不重复的路径从不尝试扩展到已在其后缀记忆中的节点）。
+(ii) 对于界认证，细网格后向 DP（以及等价的 Pareto 前沿核）使用动态对偶排序邻域 $\mathcal{N}_j^{\mathrm{dyn}}$ 和向下取整量化的后缀载荷；前沿核在 $(\bar c,g,E)$ 上施加完整四维支配~\eqref{eq:dominance_rule} 与细网格能量，而能量不敏感的旧版 DP 去掉能量坐标。在能量感知核与能量不感知的后向 DP 中，细网格弧段能量是当前成本表真实弧段能量的逐路径下估计（向下取整量化载荷，floor-anchor 求值；补充材料引理~3），因此 $E^{\mathrm{f}}_r\le E^{\mathrm{true}}_r$：硬剪枝 $E^{\mathrm{f}}>E_{\mathrm{usable}}$ 和松弛闭合门限不会丢弃任何真正可行的路径，且 $\Omega_E$ 中的每条路径都保留在游走空间中。因此认证值 $\hat\mu$ 是 $\min_{r\in\Omega_E}\bar c_r$ 的有效下估计，支撑 Farley 界和定理~\ref{thm:decoupling_legitimacy}；恢复出的非初等或未通过当前成本表精确能量门限的游走被丢弃，绝不作为列使用。$ng$ 松弛论证与邻域大小无关，因为任何邻域都将所有初等路径保留在游走空间中（不重复的路径从不尝试扩展到已在其后缀记忆中的节点）。
 
 \subsubsection{静态 \texorpdfstring{$ng$}{ng} 定价记忆与对偶排序认证邻域}\label{subsubsec:dynamic_ng}
 经典 $ng$ 路径松弛固定静态客户邻域。循环内定价 A$^*$ 在式~\eqref{eq:ext_mem} 的记忆扩展中使用基数为 $10$ 的静态邻近邻域 $\mathcal{N}_j^{\mathrm{stat}}$，按对称化中间载荷弧段成本 $c_{ij}(q_{\mathrm{mid}}) + c_{ji}(q_{\mathrm{mid}})$ 排序；这限制了列探索期间的标签增长。
@@ -753,10 +765,10 @@ E_r=E_i+c_{0i}(g_i)+e_i^{\mathrm{hov}}(g_i),
 两个解耦后处理器在主搜索之后收紧下界和上界。二者都在列生成循环之后应用，因此不会使对方的界失效。
 
 \subsubsection{下界的细网格对偶再定价}\label{subsubsec:comp_lb}
-定价面临网格困境：细网格（$\mathcal{Q}^{\mathrm{fine}}$，$1020$ 步）给出紧的界但吞吐量慢，而粗网格（$\mathcal{Q}^{\mathrm{coarse}}$，$126$ 步）定价快，但其区间下界会人为压低 Farley 界。本框架\emph{将列探索与界认证解耦}：循环内定价对 $n \le 60$ 在 $\mathcal{Q}^{\mathrm{coarse}}$ 上运行，对 $n \ge 90$ 直接在 $\mathcal{Q}^{\mathrm{fine}}$ 上运行，事后认证则在 $\mathcal{Q}^{\mathrm{fine}}$ 上重新评估所有实例。在终局窗口（预算前 $120\,\mathrm{s}$），求解器被动记录对偶快照 $(\boldsymbol{\pi}, \Sigma)$；终止后，最后 $\le 8$ 个快照由 $\mathcal{Q}^{\mathrm{fine}}$ 上的精确能量感知 DP 重新定价（60 节点实例用后向精确 DP，90/120 用前向前沿标签核）。
+定价面临网格困境：细网格（$\mathcal{Q}^{\mathrm{fine}}$，$1020$ 步）给出紧的界但吞吐量慢，而粗网格（$\mathcal{Q}^{\mathrm{coarse}}$，$126$ 步）定价快，但其区间下界会人为压低 Farley 界。本框架\emph{将列探索与界认证解耦}：循环内定价对 $n \le 60$ 在 $\mathcal{Q}^{\mathrm{coarse}}$ 上运行，对 $n \ge 90$ 直接在 $\mathcal{Q}^{\mathrm{fine}}$ 上运行，事后认证则在 $\mathcal{Q}^{\mathrm{fine}}$ 上重新评估所有实例。在终局窗口（预算前 $120\,\mathrm{s}$），求解器被动记录对偶快照 $(\boldsymbol{\pi}, \Sigma)$；终止后，最后 $\le 8$ 个快照由 $\mathcal{Q}^{\mathrm{fine}}$ 上的精确细网格 DP 重新定价：60 节点实例使用能量不感知的后向 DP，90/120 节点使用能量感知的前向前沿标签核（后者是超集松弛，故有效性不变）。
 
 \begin{theorem}[\textbf{细网格对偶再定价的解耦合法性}]\label{thm:decoupling_legitimacy}
-假设 (i) 规划器生成的弧段成本 $c_{ij}(\cdot)$（包含折叠悬停项 $\hat{c}_{ij} = c_{ij} + e_j^{\mathrm{hov}}$）沿每条弧按载荷网格层非减（作为运行时不变式强制执行），(ii) 细网格 $\mathcal{Q}^{\mathrm{fine}}$ 上的动态规划游走空间是初等能量可行路径空间的松弛超集，载荷状态量化到网格向下取整值（任意中间载荷的有效下估计），且 (iii) 每个记录的快照 $(Z_{\mathrm{RMP}}^{(\iota)}, \boldsymbol{\pi}^{(\iota)}, \Sigma^{(\iota)})$ 是在没有活跃弹性松弛、也没有活跃主问题割行时取得的根节点 RMP 最优解。令 $\bar{c}^{\mathrm{F}} \triangleq \min_{r \in \Omega_E} \big[ c_r - \sum_{i \in \mathcal{N}} a_{ir} \pi_i^{(\iota)} - \Sigma^{(\iota)} \big]$ 表示该对偶下的精确最小检验数。在更细的网格 $\mathcal{Q}^{\mathrm{fine}}$ 上对该对偶向量重新定价，得到有效的检验数下估计 $\bar{c}^{\mathrm{grid}}_{\mathcal{Q}^{\mathrm{fine}}} \le \bar{c}^{\mathrm{F}}$。精化后的界定义为
+假设 (i) 折叠后的规划器生成弧段收费 $\hat c^{\mathcal P}_{ij}(w)$ 在整个区间 $w\in[0,Q_{\max}]$ 上非减，而不仅是在 21 个锚点网格层级上非减（这是 floor-anchor 不等式所使用的不变性），(ii) 细网格 $\mathcal{Q}^{\mathrm{fine}}$ 上的动态规划游走空间是初等能量可行路径空间的松弛超集，载荷状态量化到网格向下取整值（任意中间载荷的有效下估计），且 (iii) 每个记录的快照 $(Z_{\mathrm{RMP}}^{(\iota)}, \boldsymbol{\pi}^{(\iota)}, \Sigma^{(\iota)})$ 是在没有活跃弹性松弛、也没有活跃主问题割行时取得的根节点 RMP 最优解。令 $\bar{c}^{\mathrm{F}} \triangleq \min_{r \in \Omega_E} \big[ c_r - \sum_{i \in \mathcal{N}} a_{ir} \pi_i^{(\iota)} - \Sigma^{(\iota)} \big]$ 表示该对偶下的精确最小检验数。在更细的网格 $\mathcal{Q}^{\mathrm{fine}}$ 上对该对偶向量重新定价，得到有效的检验数下估计 $\bar{c}^{\mathrm{grid}}_{\mathcal{Q}^{\mathrm{fine}}} \le \bar{c}^{\mathrm{F}}$。精化后的界定义为
 \begin{equation}\label{eq:refined_lb}
 LB' = \max\Big( LB_{\mathrm{tree}}, \; \max_{\iota'} \big\{ Z_{\mathrm{RMP}}^{(\iota')} + K \min(0, \bar{c}^{\mathrm{grid},(\iota')}_{\mathcal{Q}^{\mathrm{fine}}}) \big\} \Big),
 \end{equation}
@@ -779,7 +791,7 @@ LB' = \max\Big( LB_{\mathrm{tree}}, \; \max_{\iota'} \big\{ Z_{\mathrm{RMP}}^{(\
 \end{theorem}
 
 \begin{proof}
-该引擎严格在相对于全局历史最优解的\emph{仅接受改进}准则下运行：仅当候选移动严格降低目标值或执行有效的中性平台行走时才被接受。由于路径内子集 DP 在所有客户排列（包括原序列）上最小化能量，路径能量不会增加。所有受影响的路径——跨路径移动中的接收路径和源路径，以及破坏--修复重新插入中的每条被修改路径——在接受前都对照 $c_r \le E_{\mathrm{usable}}$ 重新验证（源路径重新验证很重要，因为弧段能量遵循绕行几何而非度量，删除一段不一定降低能量）。任何会导致任何路径违反电池限制的移动都被拒绝。因此，$UB' \le UB$ 和电池可行性由构造保证。
+该引擎严格在相对于全局历史最优解的\emph{仅接受改进}准则下运行：仅当候选移动严格降低目标值或执行有效的中性平台行走时才被接受。由于路径内子集 DP 在所有客户排列（包括原序列）上最小化能量，路径能量不会增加。候选移动先用当前成本通道筛选（急切实验使用精确张量，惰性模式使用可容许下界通道），最终当前解在接受前按路径在精确通道上重新验证 $c_r \le E_{\mathrm{usable}}$；任何未通过该检查的候选都被拒绝并保留原当前解（源路径重新验证很重要，因为弧段能量遵循绕行几何而非度量，删除一段不一定降低能量）。因此，$UB' \le UB$ 和电池可行性由构造保证。
 \end{proof}
 
 算法~\ref{alg:aero_gcs}（后处理阶段）总结了该两阶段引擎。
@@ -845,106 +857,106 @@ $UB' \leftarrow best$\;
 
 建筑轮廓为带高度属性的 OpenStreetMap 多边形；配送点布置在三个服务层级：街道快递柜（$z < 20\,\mathrm{m}$）、空中露台（$20$--$80\,\mathrm{m}$）和屋顶直升机坪（高于 $80\,\mathrm{m}$，上海中心大厦最高达 $637\,\mathrm{m}$）。需求与 $35$--$45\,\mathrm{s}$ 的服务停留（与 \citet{tamke2023speed} 一致）为场景假设，因此这些算例是半合成的：几何来自地图数据，而需求与停留时间为设定值。由于部分采样客户坐标落入实心轮廓内，确定性审计仅将这些客户水平吸附到安全裕度膨胀轮廓之外最近的自由点，同时保持高度（60/90/120 节点实例中共 65 个客户，10 节点实例中为零）；修复后没有客户位于实心 LOD1 棱柱内。审计记录在制品仓库中。每个城市三个规模——60、90 和 120 节点（$n=59/89/119$ 客户）——共得到九个基准实例。
 
-机队规模设置为 $K = \lceil \sum_i q_i / 1\,\mathrm{kg} \rceil + \max(0, \lceil (n-60)/30 \rceil)$（保守的容量轴取整；式~\eqref{eq:rmp_fleet_min} 的 $K_{\min}$ 割使用 $Q_{\max} = 1.019\,\mathrm{kg}$），由此对 60、90 和 120 节点实例给出 $K=5$、$9$ 和 $12$--$13$，不做城市特定调参。九个实例共派遣 73 条路径（每个 60 节点城市 5 条、90 节点城市 8 条、120 节点城市 11--12 条）；每条路径均在 $E_{\mathrm{usable}} = 360\,\mathrm{kJ}$ 下通过终端电池检查，最大单路径消耗为 $353.4\,\mathrm{kJ}$（SZ60 中利用率 $98.2\%$），最小路径级电池松弛为 $6.6\,\mathrm{kJ}$。
+机队规模设置为 $K = \lceil \sum_i q_i / 1\,\mathrm{kg} \rceil + \max(0, \lceil (n-60)/30 \rceil)$（保守的容量轴取整；式~\eqref{eq:rmp_fleet_min} 的 $K_{\min}$ 割使用 $Q_{\max} = 1.019\,\mathrm{kg}$），由此对 60、90 和 120 节点实例给出 $K=5$、$9$ 和 $12$--$13$，不做城市特定调参。九个实例共派遣 73 条路径（每个 60 节点城市 5 条、90 节点城市 8 条、120 节点城市 11--12 条）；每条路径均在 $E_{\mathrm{usable}} = 360\,\mathrm{kJ}$ 下通过终端电池检查，最大单路径消耗为 $333.9\,\mathrm{kJ}$（SZ60 中利用率 $92.7\%$），最小路径级电池松弛为 $26.1\,\mathrm{kJ}$。
 
-基础阶段预算对 60/90/120 节点分别为 $500/1000/2000\,\mathrm{s}$；认证器和 LNS 在冻结的列与对偶快照上运行，不重启且无随机噪声（各阶段运行时间见在线补充材料表 S5.3）。所有分支定价求解均以种子 42 在 AMD Ryzen 9 7845HX 的一个核心上运行（12 个物理核心，64 GB 内存），除非另有说明；网格构建和 Gurobi 比较使用随命令报告的工作线程/线程设置。报告的求解预算和阶段时间不包括确定性的单次预言机网格构建和几何预处理，它们在计时求解之前完成；Gurobi 的墙钟时限同样在构建相同弧段成本数据后计量求解器时间。适用 $4.9\%$ 认证间隙提前终止准则（$5\%$ 认证目标减去 $10^{-3}$ 绝对裕度）。在种子 42 实验中没有任何单元提前终止；在三种子实验的 27 次运行中，仅种子 44 的新加坡单元提前终止，SG60、SG90 和 SG120 分别为 $448$、$842$ 和 $1619\,\mathrm{s}$。所有九个基准单元均使用在线可见性/高度层规划器（第~\ref{subsec:guarantee_scope} 和~\ref{subsubsec:tensor_ssot} 节）：每个单元在求解开始时由按需轨迹查询构建内存中的急切 21 锚点成本表，并在锚点之间进行线性插值；惰性精确查询预言机在独立验证和惰性接口运行中得到检验。每个报告的调度都对障碍场在线回放，用于第~\ref{subsec:model_value} 节的轨迹分析。
+基础阶段预算对 60/90/120 节点分别为 $500/1000/2000\,\mathrm{s}$；认证器和 LNS 在冻结的列与对偶快照上运行且不重启；认证器是确定性的，LNS 的扰动移动使用运行种子（各阶段运行时间见补充材料表 S3）。所有分支定价求解均以种子 42 在 AMD Ryzen 9 7845HX 的一个核心上运行（12 个物理核心，64 GB 内存），除非另有说明；网格构建和 Gurobi 比较使用随命令报告的工作线程/线程设置。报告的求解预算和阶段时间不包括确定性的单次预言机网格构建和几何预处理，它们在计时求解之前完成；Gurobi 的墙钟时限同样在构建相同弧段成本数据后计量求解器时间。适用 $4.9\%$ 认证间隙提前终止准则（$5\%$ 认证目标减去 $10^{-3}$ 绝对裕度）。种子 42 实验中 SG60 与 SG90 分别于 446 和 840\,s 提前终止；全部 27 次单元--种子运行中，该准则共在 5 次运行中触发——SG60 在种子 42/43/44 下分别为 446/449/447\,s，SG90 在种子 42/44 下分别为 840/848\,s——其余运行均用尽基础预算。所有九个基准单元均使用高度分层连续高度预言机（HLCO；第~\ref{subsec:guarantee_scope} 和~\ref{subsubsec:tensor_ssot} 节）：每个单元在求解开始时由按需轨迹查询构建内存中的急切 21 锚点成本表，并在锚点之间进行线性插值；惰性精确查询预言机在惰性接口运行中得到检验；10 客户验证将载荷精确 DP 与急切 21 锚点网格进行对比。每个报告的调度都对障碍场在线回放，用于第~\ref{subsec:model_value} 节的轨迹分析。
 
 直接编码连续变分 BEMT 优化和非凸视线净空会给商业 MINLP 求解器带来数十万个非凸约束。因此我们改为与建立在相同弧段成本模型上的紧致弧流 MILP 比较（第~\ref{subsec:solver_comparison} 节）。
 
 \subsection{与商业 MILP 求解器的比较}\label{subsec:solver_comparison}
 
-为进行比较，紧致弧流 MILP 使用\emph{完全相同}的在线规划器 21 锚点弧段成本：二进制路由变量 $x_{ij}$、Miller--Tucker--Zemlin（MTZ）载荷追踪 $w_i$（服务后离站载荷）、电池传播约束~\eqref{eq:cons_energy_propagate}--\eqref{eq:cons_energy_bound}，以及在 $n_q^{\mathrm{pay}}=21$ 载荷网格上由第二类特殊有序集（SOS2）插值精确表示的折叠成本 $\hat{c}_{ij}(w_i)$（仓库弧按 $w_j+q_j$ 计费；公式见补充材料 S5.4）。对 60 节点，该模型有 $3{,}540$ 个二进制变量、$81{,}540$ 个连续变量和 $31{,}862$ 个约束。因此，商业求解器获得与 Aero-GCS 相同的成本信息、运动学和电池约束；区别仅在于求解范式（整体弧流分支定界对比带认证对偶界的列生成）。紧致弧流模型是通用基准公式，而非经过调优的最先进 MILP。
+为进行比较，紧致弧流 MILP 使用\emph{完全相同}的在线规划器 21 锚点弧段成本：二进制路由变量 $x_{ij}$、Miller--Tucker--Zemlin（MTZ）载荷追踪 $w_i$（服务后离站载荷）、电池传播约束~\eqref{eq:cons_energy_propagate}--\eqref{eq:cons_energy_bound}，以及在 $n_q^{\mathrm{pay}}=21$ 载荷网格上由第二类特殊有序集（SOS2）插值精确表示的折叠成本 $\hat{c}_{ij}(w_i)$（仓库弧按 $w_j+q_j$ 计费；公式见补充材料第 S4 节）。对 60 节点，该模型有 $3{,}540$ 个二进制变量、$81{,}540$ 个连续变量和 $31{,}862$ 个约束。因此，商业求解器获得与 Aero-GCS 相同的成本信息、运动学和电池约束；区别仅在于求解范式（整体弧流分支定界对比带认证对偶界的列生成）。紧致弧流模型是通用基准公式，而非经过调优的最先进 MILP。
 
 Gurobi 12.0 \citep{gurobi12} 在等于每实例预算的墙钟时限下以两个求解器线程运行，这比单线程 Aero-GCS 协议\emph{更}宽松。我们报告 (i) Gurobi 的当前解目标值及其自身对偶界，以及 (ii) Aero-GCS 证明的认证下界，并以后者解读前两者。
 
-该比较分别处理正确性与可扩展性。在三个 10 客户对应实例上（表 S5.5；相同的在线预言机成本和电池数据），Gurobi 在 $1.0$--$17.9$ s 内证明最优性，并在三个城市中均与 Aero-GCS 当前解一致到小数点后三位，Gurobi 的最优值位于表 S5.5 的认证区间内。表~\ref{tab:exact_verify} 的载荷精确 DP 最优值在实现的后缀载荷处计算预言机弧段成本而不进行网格插值，因此比 Gurobi 和当前解共享的 SOS2 网格最优值低 $3$--$6\,\mathrm{J}$（例如 SG10 上 $237.575$ 对 $237.580\,\mathrm{kJ}$）；两者都是对同一预言机各自评估的精确最优值。
+该比较分别处理正确性与可扩展性。在三个 10 客户对应实例上（表 S5；相同的在线预言机成本和电池数据），Gurobi 在 $48.0$--$93.4$ s 内证明最优性，并在三个城市中均与 Aero-GCS 当前解一致到小数点后三位，Gurobi 的最优值位于表 S5 的认证区间内。表~\ref{tab:exact_verify} 的载荷精确 DP 最优值在实现的后缀载荷处计算预言机弧段成本而不进行网格插值，因此比 Gurobi 和当前解共享的 SOS2 网格最优值低 $4.7$--$5.7\,\mathrm{J}$（例如 SG10 上 $190.659$ 对 $190.664\,\mathrm{kJ}$）；两者都是对同一预言机各自评估的精确最优值。
 
-在 60 节点时角色反转。在相同的 $500\,\mathrm{s}$ 预算内，Gurobi 在 SG60、SZ60 或 SH60 上均未返回当前解，而其对偶界稳定在比 Aero-GCS 认证下界低 $21.7\%$--$23.7\%$ 处（事后细网格认证后为 $1020.8$、$1032.1$ 和 $1028.3\,\mathrm{kJ}$；基础阶段随时界 $1010.9$、$995.8$ 和 $1001.4\,\mathrm{kJ}$ 已比 Gurobi 对偶界高 $19.8\%$--$21.0\%$）。该差距是结构性的：弧流松弛逐弧定价，而定理~\ref{thm:farley} 的基于路径的 Farley 界作用于列。Aero-GCS 给出认证调度（SG60/SZ60/SH60 间隙分别为 $2.70\%$、$10.63\%$ 和 $11.45\%$）和有效下界，而商业求解器两者皆无；我们不列表 90 和 120 节点运行。
+在 60 节点时角色反转。在相同的 $500\,\mathrm{s}$ 预算内，Gurobi 在 SG60、SZ60 或 SH60 上均未返回当前解，而其对偶界稳定在比 Aero-GCS 认证下界低 $22.5\%$--$28.1\%$ 处（事后细网格认证后为 $932.8$、$1039.6$ 和 $1058.7\,\mathrm{kJ}$；Gurobi 的对偶界比这些基础阶段随时界（$922.1$、$1011.3$ 和 $1016.2\,\mathrm{kJ}$）低 $21.6\%$--$25.1\%$（以这些界为分母））。该差距是结构性的：弧流松弛逐弧定价，而定理~\ref{thm:farley} 的基于路径的 Farley 界作用于列。Aero-GCS 给出认证调度（SG60/SZ60/SH60 间隙分别为 $1.99\%$、$3.18\%$ 和 $1.48\%$）和有效下界，而商业求解器两者皆无；我们不列表 90 和 120 节点运行。
 
 \subsubsection{独立精确定价与界验证}\label{subsubsec:exact_verification}
 
-在大规模实验之前，界机制在三个 10 客户实例上对照在线轨迹预言机模型下的独立精确计算进行了验证。我们用 Held--Karp 子集动态规划枚举所有可行初等路径，直接在精确实现的后缀载荷处查询在线预言机，并且与定价引擎不共享任何支配、量化或成本表代码。表~\ref{tab:exact_verify} 报告结果。在每个城市中，精确最优值都位于认证区间 $\mathrm{LB}\le \mathrm{OPT}_{\mathrm{exact}}\le \mathrm{UB}$ 内（间隙 $2.31\%$--$2.85\%$），惰性引擎的远端上界对 SG 和 SZ 等于精确最优值，对 SH 在 $0.03\%$ 以内。载荷单调性和地板锚点可容许性在三个 10 节点实例的所有有序弧上得到验证，LP/T-2 实现和实心棱柱净空经过单元测试，合成支配/量化压力测试显示切换支配时的最大定价差异为 $3.6\times10^{-15}$，量化违规为零（在线补充材料引理~1--3 和命题~1）。使用障碍割下界网格求解 10 客户实例，得到 SG/SZ/SH 的有效通用连续路径下界 $173.966$、$203.165$ 和 $236.313\,\mathrm{kJ}$——按要求低于在线模型精确最优值（间隙 $26.8\%$、$21.0\%$ 和 $19.8\%$），并比障碍盲仿射网格分别高 $1.3$、$57.1$ 和 $8.3\,\mathrm{kJ}$（表~\ref{tab:universal_cut}）。
+在大规模实验之前，界机制在三个 10 客户实例上对照在线轨迹预言机模型下的独立精确计算进行了验证。我们用 Held--Karp 子集动态规划枚举所有可行初等路径，直接在精确实现的后缀载荷处查询在线预言机，并且与定价引擎不共享任何支配、量化或成本表代码。表~\ref{tab:exact_verify} 报告结果。在每个城市中，载荷精确最优值都位于认证区间 $\mathrm{LB}\le \mathrm{OPT}_{\mathrm{exact}}\le \mathrm{UB}$ 内（间隙 $0.01\%$--$0.02\%$），且比 21 锚点网格上界低 $4.7$--$5.7\,\mathrm{J}$。载荷单调性和地板锚点可容许性在三个 10 节点实例的所有有序弧上得到验证，LP/T-2 实现和实心棱柱净空经过单元测试，合成支配/量化压力测试显示切换支配时的最大定价差异为 $3.6\times10^{-15}$，量化违规为零（补充材料引理~1--3 和命题~1）。使用通用下界网格求解 10 客户实例，CVB 后得到 SG/SZ/SH 的有效连续路径下界 $180.774$、$215.496$ 和 $258.502\,\mathrm{kJ}$——按要求低于在线模型精确最优值（间隙 $5.2\%$、$6.0\%$ 和 $5.4\%$）；CVB 在障碍割网格之上分别增加 $0.517$、$2.257$ 和 $2.010\,\mathrm{kJ}$，在权重自适应障碍盲仿射网格之上分别增加 $1.478$、$65.885$ 和 $5.184\,\mathrm{kJ}$（表~\ref{tab:universal_cut}）。
 
 \begin{table}[!tbp]
 \centering
 \footnotesize
-\caption{在线轨迹预言机模型下 10 客户实例的独立精确定价验证（所有和值单位为 kJ）。$\mathrm{OPT}_{\mathrm{exact}}$ 是在实现的后缀载荷处评估的规划器成本模型的精确最优值；$\mathrm{UB}$ 是认证的惰性预言机解。这些不是无限制连续路径问题的界。}
+\caption{在线轨迹预言机模型下 10 客户实例的独立精确定价验证（所有和值单位为 kJ）。$\mathrm{OPT}_{\mathrm{exact}}$ 是在实现的后缀载荷处评估的规划器成本模型的精确最优值；$\mathrm{LB}$ 与 $\mathrm{UB}$ 为 21 锚点急切网格求解的认证上下界。这些不是无限制连续路径问题的界。}
 \label{tab:exact_verify}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 实例 & $\mathrm{LB}$ & $\mathrm{OPT}_{\mathrm{exact}}$ & $\mathrm{UB}$ & 间隙 (\%) \\
 \midrule
-SG10 & 232.091 & 237.575 & 237.575 & 2.308 \\
-SZ10 & 251.283 & 257.313 & 257.313 & 2.343 \\
-SH10 & 286.370 & 294.674 & 294.759 & 2.846 \\
+SG10 & 190.632 & 190.659 & 190.664 & 0.017 \\
+SZ10 & 229.315 & 229.332 & 229.338 & 0.010 \\
+SH10 & 273.202 & 273.239 & 273.244 & 0.015 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{模型消融：障碍与连续高度表示}\label{subsec:model_ablation}
+\subsection{模型消融：平面模型与完整三维规划器}\label{subsec:model_ablation}
 
 我们分离障碍感知的连续高度成本模型对路由解的贡献。在三个 60 节点实例上，我们固定求解器、机队规模、种子（42）、预算（$500\,\mathrm{s}$ 基线加相同的后处理协议）和实例数据，比较两种成本模型：
 \begin{enumerate}[(a)]
     \item \textbf{P0 匹配释放前悬停的平面模型}：具有相同悬停项和释放约定的二维参考模型，但没有建筑几何或垂直路径；
-    \item \textbf{P2 在线可见性/高度层规划器}：完整在线规划器，具有切线可见性绕行、分层活动障碍候选和快速可行连续高度剖面。
+    \item \textbf{P2 高度分层连续高度预言机（HLCO）}：完整在线预言机，具有全部临界屋顶层、提升端点、带严格可见性拉直的缓冲栅格 $A^*$ 以及精确 PAVA/T-2 连续高度剖面。
 \end{enumerate}
-中间的 3D 传统三分支评估器（直接/越顶/绕行，带最优速度剖面，不含可见性/高度层规划器）在与补充材料 S5 规划器消融相同的 108 个弧/载荷查询上测量。任何分支返回的每条路径序列都通过一个共同的在线可见性/高度层 3D 预言机（快速 $L=1$ 剖面）回放，因此运行能量、每条路径电池可行性和分支混合独立于用于优化路径的成本模型进行评估。表~\ref{tab:model_ablation} 报告结果。
+中间的 3D 传统三分支评估器（直接/越顶/绕行，带最优速度剖面，不含高度分层规划器）在与补充材料规划器消融相同的 108 个弧/载荷查询上测量。任何分支返回的每条路径序列都通过一个共同的在线 HLCO 预言机回放，因此运行能量、每条路径电池可行性和分支混合独立于用于优化路径的成本模型进行评估。表~\ref{tab:model_ablation} 报告结果。
 
 \begin{table}[!tbp]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\caption{模型消融：三个 60 节点城市上的路径级障碍/连续高度模型比较（每城市 5 条路径，每分支 15 条）。“自估”（Self）是分支的模型认证 UB，“三维回放”（3D replay）是相同路径序列的共同在线可见性--高度预言机回放（kJ）。}
+\caption{模型消融：三个 60 节点城市上的路径级障碍/连续高度模型比较（每城市 5 条路径，每分支 15 条）。“自估”（Self）是分支的模型认证 UB，“三维回放”（3D replay）是相同路径序列的共同在线 HLCO 回放（kJ）。}
 \label{tab:model_ablation}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 模型分支 & SG 自估 / 三维回放 & SZ 自估 / 三维回放 & SH 自估 / 三维回放 & 三维电池违规 & 最大三维路径 (kJ) \\
 \midrule
-P0 平面（匹配悬停） & 849.5 / 1442.8 & 860.1 / 1585.5 & 859.2 / 1864.1 & 4/15 & 556.5 \\
-P2 在线可见性/高度 & 1049.1 / 1049.1 & 1154.9 / 1154.9 & 1161.2 / 1161.2 & 0/15 & 353.4 \\
+P0 平面（匹配悬停） & 849.5 / 1095.4 & 860.1 / 1460.4 & 859.2 / 1567.2 & 3/15 & 508.8 \\
+P2 在线 HLCO & 951.7 / 951.7 & 1073.7 / 1073.6 & 1074.6 / 1074.6 & 0/15 & 333.9 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-平面分支证实，障碍盲模型无法认证运行可行性：其自身目标（跨城市 849.5--860.1\,kJ）比共同三维回放能量低 $1.70$--$2.17\times$，且其 15 条路径中有 4 条在回放后超过 360\,kJ 电池上限（最大路径 556.5\,kJ）。相比之下，P2 的自认证上界在每个城市中与独立共同三维回放的一致性优于 $0.02\%$（例如 SG $1049.1$ 对 $1049.1\,\mathrm{kJ}$），在所有 15 条路径上零电池违规，并给出最低的运行能量。在 108 个采样查询上，快速层相对传统三分支评估器的平均能量比为 $0.9455$，LP/T-2 剖面为 $0.8508$（分别低 $5.5\%$ 和 $14.9\%$），且零回退、零不可行或实心棱柱违规。LP/T-2 剖面仍为可选，因为其中位查询时间为 $83.2\,\mathrm{ms}$，而快速剖面为 $0.84\,\mathrm{ms}$。
+平面分支证实，障碍盲模型无法认证运行可行性：其自身目标（跨城市 849.5--860.1\,kJ）比共同三维回放能量低 $1.29$--$1.82\times$，且其 15 条路径中有 3 条在回放后超过 360\,kJ 电池上限（最大路径 508.8\,kJ）。相比之下，P2 的自认证上界在每个城市中与独立共同三维回放的一致性优于 $0.01\%$（例如 SG $951.7$ 对 $951.7\,\mathrm{kJ}$），在所有 15 条路径上零电池违规，并给出最低的运行能量。在确定性 108 个采样查询上，生产 HLCO 预言机相对此前最佳规划器配置使平均可行弧段能量降低 $21.8\%$，其 CVB 证书的平均连续路径间隙为 $5.38\%$，旧割为 $7.27\%$，且零回退、零不可行或实心棱柱违规（补充材料）。
 
-\subsection{下界消融：障碍析取割}\label{subsec:cut_ablation}
+\subsection{下界消融：障碍析取与连续路径有效下界}\label{subsec:cut_ablation}
 
-第二个消融针对下界而非成本模型：它检验障碍几何能否收紧一个对\emph{每条}运动学可容许连续轨迹都有效的界，而不仅是声明的规划器类别。我们将障碍盲仿射/路径无关下界网格与补充材料 S5 的障碍析取分支割网格进行比较。每个割界都检查满足“仿射界 $\le$ 障碍割界 $\le$ 可行轨迹能量”，并且在 10 客户实例上满足 $\mathrm{LB}\le \mathrm{OPT}_{\mathrm{exact}}$。
+第二个消融针对下界而非成本模型：它检验几何与权重自适应包络能在多大程度上收紧一个对\emph{每条}运动学可容许连续轨迹都有效的界，而不仅是声明的规划器类别。我们将障碍盲的权重自适应区间认证仿射网格与补充材料中的障碍析取高度阈值分支割网格进行比较。每个割界都检查满足“仿射界 $\le$ 割界 $\le$ 可行轨迹能量”，并且在 10 客户实例上满足 $\mathrm{LB}\le \mathrm{OPT}_{\mathrm{exact}}$。
 
-在路径层（表~\ref{tab:universal_cut}），障碍割网格对 SG/SZ/SH 分别将通用下界提高 $1.3$、$57.1$ 和 $8.3\,\mathrm{kJ}$；深圳的增益将与独立枚举精确最优值的距离减半（间隙 $43.2\%\to21.0\%$）。两类保证仍明确分离：本文其余部分的规划器类认证间隙使用在线轨迹预言机成本，而表~\ref{tab:universal_cut} 和表~\ref{tab:obstacle_cut_arc} 涉及任意连续轨迹的通用夹逼。
+在机队层（表~\ref{tab:universal_cut}），权重自适应包络将障碍盲下界提高到 $179.3$、$149.6$ 和 $253.3\,\mathrm{kJ}$，障碍割层对 SG/SZ/SH 分别再增加 $1.0$、$63.6$ 和 $3.2\,\mathrm{kJ}$，达到 $180.3$、$213.2$ 和 $256.5\,\mathrm{kJ}$；强化后的 CVB 再增加 $0.5$、$2.3$ 和 $2.0\,\mathrm{kJ}$，达到 $180.8$、$215.5$ 和 $258.5\,\mathrm{kJ}$。结合载荷精确规划器最优值 $190.7$、$229.3$ 和 $273.2\,\mathrm{kJ}$，CVB 后的间隙为 $5.2\%$、$6.0\%$ 和 $5.4\%$，而障碍割后为 $5.5\%$、$7.0\%$ 和 $6.1\%$，障碍盲网格为 $6.0\%$、$34.8\%$ 和 $7.3\%$。CVB 在机队层的增量相对温和，反映了 21 锚点地板锚点插值的保守性；沿 10 客户精确最优路径，CVB 弧段下界之和为 $186.4$、$221.4$ 和 $266.3\,\mathrm{kJ}$，将执行路径能量夹逼在 $2.24\%$、$3.44\%$ 和 $2.53\%$ 以内。在弧段层，CVB 在确定性 108 查询样本上显著收紧连续路径夹逼：平均认证间隙 $5.38\%$（中位数 $4.56\%$，最大值 $30.81\%$），障碍割为 $7.27\%$（最大值 $49.45\%$），全部 108 个界可容许。两类保证仍明确分离：本文其余部分的规划器类认证间隙使用在线轨迹预言机成本，而表~\ref{tab:universal_cut} 和表~\ref{tab:obstacle_cut_arc} 涉及任意连续轨迹的通用夹逼；由于规划器成本最优值是无限制连续最优值的上界，所报告百分比界定的是松弛间隙与规划器次优性之和。
 
 \begin{table}[!tbp]
 \centering
 \footnotesize
-\caption{10 客户实例上的通用连续路径下界：障碍盲仿射网格对比障碍析取分支割网格（kJ）。“规划器模型最优”（Planner-model opt.）是在线规划器成本模型的精确最优值；无限制连续路径最优值未知。}
+\caption{10 客户实例上的通用连续路径下界（kJ）：障碍盲权重自适应区间认证仿射网格、障碍析取高度阈值割以及强化 CVB（全局部高度阈值 + 内斜切内足迹 + 终端垂直分裂 LP）。“规划器模型最优”是在线规划器成本模型的载荷精确最优值；无限制连续路径最优值未知。}
 \label{tab:universal_cut}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-实例 & 仿射 LB & 障碍割 LB & 增益 & 规划器模型最优 & 割后间隙 (\%) \\
+实例 & 仿射下界 & 障碍割下界 & CVB 下界 & 规划器模型最优 & CVB 后间隙 (\%) \\
 \midrule
-SG10 & 172.648 & 173.966 & +1.318 & 237.575 & 26.774 \\
-SZ10 & 146.088 & 203.165 & +57.077 & 257.313 & 21.044 \\
-SH10 & 227.974 & 236.313 & +8.339 & 294.674 & 19.805 \\
+SG10 & 179.296 & 180.257 & 180.774 & 190.659 & 5.185 \\
+SZ10 & 149.611 & 213.239 & 215.496 & 229.332 & 6.033 \\
+SH10 & 253.318 & 256.492 & 258.502 & 273.239 & 5.393 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-为表明该效应并非三个 10 客户实例的偶然产物，表~\ref{tab:obstacle_cut_arc} 在三个 60 节点城市的确定性 108 查询弧样本（与补充材料~S5 规划器消融相同的查询）上重复比较。障碍割下界改善了 108 个弧/载荷查询中的 84 个，平均收紧 $+1.136\,\mathrm{kJ}$（每查询平均相对收紧 $+4.87\%$），最大绝对收紧 $+7.126\,\mathrm{kJ}$（为该查询仿射界的 $+15.8\%$），最大相对收紧 $+19.0\%$（在不同查询上达到）；全部 108 个返回界相对于观测到的最低可行规划器能量都可容许。上海的高障碍弧给出最大平均增益（$+2.33\,\mathrm{kJ}$，$+7.96\%$），而新加坡较低矮的几何给出较小但仍为正的平均增益（$+0.295\,\mathrm{kJ}$，$+2.99\%$）。
+为表明该效应并非三个 10 客户实例的偶然产物，表~\ref{tab:obstacle_cut_arc} 在三个 60 节点城市的确定性 108 查询弧样本（与补充材料规划器消融相同的查询）上重复比较。障碍割下界改善了 108 个弧/载荷查询中的 57 个，平均收紧 $+0.229\,\mathrm{kJ}$（每查询平均相对收紧 $+2.70\%$），最大绝对收紧 $+2.480\,\mathrm{kJ}$（为该查询仿射界的 $+12.49\%$），最大相对收紧 $+24.72\%$（在不同 SG 查询上达到）；全部 108 个返回界相对于观测到的最低可行规划器能量都可容许。深圳弧段给出最大绝对增益（最高 $+2.480\,\mathrm{kJ}$）和最大平均增益（$+0.446\,\mathrm{kJ}$，$+3.46\%$）；最大相对收紧（$+24.72\%$）出现在一个新加坡查询上，上海高障碍弧段的平均增益为 $+0.082\,\mathrm{kJ}$（$+1.84\%$）。
 
 \begin{table}[!tbp]
 \centering
 \footnotesize
-\caption{确定性 108 查询 60 节点弧样本上的障碍析取割消融。增益为障碍割下界减障碍盲仿射下界；“有效”表示 仿射 $\le$ 割 $\le$ 观测到的最小可行规划器飞行能量。kJ 和百分比最大值独立计算，可能来自不同查询；总体最大相对收紧为 $19.01\%$（SG）。}
+\caption{确定性 108 查询 60 节点弧样本上的障碍析取高度阈值割消融。增益为障碍割下界减障碍盲仿射下界；“有效”表示 仿射 $\le$ 割 $\le$ 观测到的最小可行规划器飞行能量。kJ 和百分比最大值独立计算，可能来自不同查询；总体最大相对收紧为 $24.72\%$（SG）。}
 \label{tab:obstacle_cut_arc}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 城市 & 查询数 & 受阻数 & 平均增益 (kJ, \%) & 最大增益 (kJ, \%) & 改善数 & 有效数 \\
 \midrule
-SG & 36 & 33 & +0.295 (2.99) & +2.927 (19.01) & 24/36 & 36/36 \\
-SZ & 36 & 36 & +0.783 (3.66) & +6.755 (15.82) & 33/36 & 36/36 \\
-SH & 36 & 36 & +2.330 (7.96) & +7.126 (15.82) & 27/36 & 36/36 \\
-All & 108 & 105 & +1.136 (4.87) & +7.126 (15.82) & 84/108 & 108/108 \\
+SG & 36 & 30 & +0.161 (2.81) & +0.889 (24.72) & 18/36 & 36/36 \\
+SZ & 36 & 36 & +0.446 (3.46) & +2.480 (12.49) & 27/36 & 36/36 \\
+SH & 36 & 36 & +0.082 (1.84) & +1.066 (21.77) & 12/36 & 36/36 \\
+All & 108 & 102 & +0.229 (2.70) & +2.480 (24.72) & 57/108 & 108/108 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -958,35 +970,35 @@ All & 108 & 105 & +1.136 (4.87) & +7.126 (15.82) & 84/108 & 108/108 \\
     \item \textbf{Base+LNS}：加入单调后搜索大邻域搜索的 \textsc{Base}；
     \item \textbf{Aero-GCS（Full）}：集成两个后处理器的 \textsc{Base}。
 \end{enumerate}
-后处理在基础求解之后运行；其墙钟时间单独列于表 S5.3。由于两个后处理器都是仅接受改进的，它们不能使基础结果变差，因此该消融度量的是收紧幅度，而非独立的算法支配性。表~\ref{tab:ablation_results} 报告结果，在线补充材料图~S5.1 对其进行可视化。
+后处理在基础求解之后运行；其墙钟时间单独列于表 S3。由于两个后处理器都是仅接受改进的，它们不能使基础结果变差，因此该消融度量的是收紧幅度，而非独立的算法支配性。表~\ref{tab:ablation_results} 报告结果，补充材料图~S1 对其进行可视化。
 \begin{table}[!tbp]
 \begin{minipage}{\textwidth}
 \centering
 \small
-\caption{跨九个基准实例的全规模认证性能与解耦后处理验证}
+\caption{跨九个基准实例的全规模认证性能与解耦后处理验证（种子 42 实验，正文报告 27 次运行均值）}
 \label{tab:ablation_results}
 \renewcommand{\arraystretch}{1.15}
 \begin{tabular}{@{}ccccccc@{}}
 \toprule
 实例 & Base & +RP & +LNS & Full & $\Delta\mathrm{LB}$ (kJ, \%) & $\Delta\mathrm{UB}$ (kJ, \%) \\
 \midrule
-新加坡 60 & 4.92 & 3.99 & 3.64 & \textbf{2.70} & +9.9 (0.93) & 14.1 (1.32) \\
-深圳 60 & 15.01 & 11.91 & 13.78 & \textbf{10.63} & +36.3 (3.10) & 16.8 (1.43) \\
-上海 60 & 13.76 & \textbf{11.45} & 13.76 & \textbf{11.45} & +26.9 (2.31) & 0.0 (0.00) \\
-新加坡 90 & 5.15 & 5.15 & \textbf{4.12} & \textbf{4.12} & +0.0 (0.00) & 16.7 (1.08) \\
-深圳 90 & 7.08 & 7.08 & \textbf{6.46} & \textbf{6.46} & +0.0 (0.00) & 10.8 (0.66) \\
-上海 90 & 6.74 & 6.74 & \textbf{5.84} & \textbf{5.84} & +0.0 (0.00) & 16.2 (0.95) \\
-新加坡 120 & 5.71 & 5.71 & \textbf{4.36} & \textbf{4.36} & +0.0 (0.00) & 29.3 (1.42) \\
-深圳 120 & 6.02 & 6.02 & \textbf{4.57} & \textbf{4.57} & +0.0 (0.00) & 31.7 (1.53) \\
-上海 120 & 10.04 & 10.04 & \textbf{7.37} & \textbf{7.37} & +0.0 (0.00) & 63.9 (2.89) \\
+新加坡 60 & 3.11 & \textbf{1.99} & 3.11 & \textbf{1.99} & +10.6 (1.12) & 0.0 (0.00) \\
+深圳 60 & 5.93 & 3.31 & 5.80 & \textbf{3.18} & +28.2 (2.62) & 1.4 (0.13) \\
+上海 60 & 5.47 & 1.52 & 5.44 & \textbf{1.48} & +42.5 (3.95) & 0.4 (0.03) \\
+新加坡 90 & 4.14 & 4.14 & \textbf{4.13} & \textbf{4.13} & +0.0 (0.00) & 0.1 (0.01) \\
+深圳 90 & 5.19 & 5.19 & \textbf{4.84} & \textbf{4.84} & +0.0 (0.00) & 5.6 (0.36) \\
+上海 90 & 6.83 & 6.83 & \textbf{6.45} & \textbf{6.45} & +0.0 (0.00) & 6.5 (0.41) \\
+新加坡 120 & 5.75 & 5.75 & \textbf{4.83} & \textbf{4.83} & +0.0 (0.00) & 18.6 (0.96) \\
+深圳 120 & 5.99 & 5.99 & \textbf{5.71} & \textbf{5.71} & +0.0 (0.00) & 5.9 (0.29) \\
+上海 120 & 9.86 & 9.86 & \textbf{8.52} & \textbf{8.52} & +0.0 (0.00) & 30.0 (1.46) \\
 \midrule
-\textbf{均值 / 合计} & \textbf{8.27} & \textbf{7.57} & \textbf{7.10} & \textbf{6.39} & \textbf{+73.1 (0.71)} & \textbf{199.4 (1.25)} \\
+\textbf{均值 / 合计} & \textbf{5.81} & \textbf{4.95} & \textbf{5.43} & \textbf{4.57} & \textbf{+81.3 (0.85)} & \textbf{68.5 (0.41)} \\
 \bottomrule
 \end{tabular}
 
 \noindent\vspace{2pt}
 \begin{minipage}{\textwidth}
-\footnotesize 注：粗体值表示最佳认证间隙。$\Delta\mathrm{LB}=\mathrm{LB}_{\mathrm{Full}}-\mathrm{LB}_{\mathrm{Base}}$ 分离再定价增益，$\Delta\mathrm{UB}=\mathrm{UB}_{\mathrm{Base}}-\mathrm{UB}_{\mathrm{Full}}$ 分离 LNS 增益；每个实例行报告以 kJ 计的变化及括号中的相对变化（单位为 \%，相对于该实例的 Base UB），最后一行报告九实例的 kJ 总计及括号中的平均相对变化（\%）。间隙均值和 1.88 个百分点的平均收紧由未舍入的单元值计算。$\Delta\mathrm{LB}$ 和 $\Delta\mathrm{UB}$ 之和（$73.1$ 和 $199.4\,\mathrm{kJ}$）基于未舍入的总计。时间预算：$500\,\mathrm{s}$（$60\mathrm{n}$），$1000\,\mathrm{s}$（$90\mathrm{n}$），$2000\,\mathrm{s}$（$120\mathrm{n}$）。
+\footnotesize 注：粗体值表示最佳认证间隙。$\Delta\mathrm{LB}=\mathrm{LB}_{\mathrm{Full}}-\mathrm{LB}_{\mathrm{Base}}$ 分离再定价增益，$\Delta\mathrm{UB}=\mathrm{UB}_{\mathrm{Base}}-\mathrm{UB}_{\mathrm{Full}}$ 分离 LNS 增益；每个实例行报告以 kJ 计的变化及括号中的相对变化（单位为 \%，相对于该实例的 Base UB），最后一行报告九实例的 kJ 总计及括号中的平均相对变化（\%）。间隙均值和 1.24 个百分点的平均收紧由未舍入的单元值计算。$\Delta\mathrm{LB}$ 和 $\Delta\mathrm{UB}$ 之和（$81.3$ 和 $68.5\,\mathrm{kJ}$）基于未舍入的总计。时间预算：$500\,\mathrm{s}$（$60\mathrm{n}$），$1000\,\mathrm{s}$（$90\mathrm{n}$），$2000\,\mathrm{s}$（$120\mathrm{n}$）。
 \end{minipage}
 \end{minipage}
 \end{table}
@@ -994,16 +1006,16 @@ All & 108 & 105 & +1.136 (4.87) & +7.126 (15.82) & 84/108 & 108/108 \\
 
 由此得到三点观察。
 \begin{enumerate}[(1)]
-    \item \emph{间隙收紧且零退化。} 认证间隙在九个单元中的每一个都下降。完整算法的平均间隙为 \textbf{6.39\%}（范围 $2.70\%$--$11.45\%$），比基础求解器低 \textbf{1.88 个百分点}。三种子实验（种子 42/43/44）的 27 次运行表现出相同行为：平均间隙从 7.78\% 降至 6.28\%，收紧 1.51 个百分点，完整分支的最差间隙为 12.08\%，且每次运行均无退化。
-    \item \emph{下界与上界通道。} 两个后处理器在不同规模上扮演互补角色。在基础定价使用粗网格（$n_q^{\mathrm{coarse}} = 126$）的 60 节点实例上，事后再定价将下界分别提高 +9.9（SG60）、+36.3（SZ60）和 +26.9\,kJ（SH60），即 +0.93\%、+3.10\% 和 +2.31\%。在 90 和 120 节点实例上，循环内定价器已经在细网格（$n_q^{\mathrm{fine}} = 1020$）上使用能量感知前沿核，因此认证器重新计算相同的 $\bar{c}^{\mathrm{grid}}$，$\Delta\mathrm{LB} = 0.0\,\mathrm{kJ}$ 由构造成立。单调 LNS 在 9 个实例中的 8 个降低上界（上海 60 不变），降幅为 $10.8$ 至 $63.9\,\mathrm{kJ}$：累计 $199.4\,\mathrm{kJ}$，平均为基础上界的 $1.25\%$，在 SH120 上最高达 $2.89\%$。最大降幅出现在 SH120（$-63.9\,\mathrm{kJ}$）、SZ120（$-31.7\,\mathrm{kJ}$）和 SG120（$-29.3\,\mathrm{kJ}$），其中通过子集 DP 重排序和跨路径移动重新平衡接近容量的路径，缓解了非线性载荷--高度和避障惩罚。
+    \item \emph{间隙收紧且零退化。} 认证间隙在九个单元中的每一个都下降。完整算法的平均间隙为 \textbf{4.57\%}（范围 $1.48\%$--$8.52\%$），比基础求解器低 \textbf{1.24 个百分点}。三种子实验（种子 42/43/44）的 27 次单元--种子运行表现出相同行为：平均间隙从 \textbf{6.36\%} 降至 \textbf{5.16\%}，收紧 \textbf{1.20 个百分点}；各随机种子的完整分支均值分别为 4.57\%、5.44\% 和 5.48\%，完整分支最差间隙为 9.75\%，且每次运行均无退化。
+    \item \emph{下界与上界通道。} 两个后处理器在不同规模上扮演互补角色。在基础定价使用粗网格（$n_q^{\mathrm{coarse}} = 126$）的 60 节点实例上，事后再定价将下界分别提高 +10.6（SG60）、+28.2（SZ60）和 +42.5\,kJ（SH60），即 +1.12\%、+2.62\% 和 +3.95\%。在 90 和 120 节点实例上，循环内定价器已经在细网格（$n_q^{\mathrm{fine}} = 1020$）上使用能量感知前沿核，因此认证器重新计算相同的 $\bar{c}^{\mathrm{grid}}$，$\Delta\mathrm{LB} = 0.0\,\mathrm{kJ}$ 由构造成立。单调 LNS 在 9 个实例中的 8 个降低上界（新加坡 60 不变），降幅为 $0.1$ 至 $30.0\,\mathrm{kJ}$：累计 $68.5\,\mathrm{kJ}$，平均为基础上界的 $0.41\%$，在 SH120 上最高达 $1.46\%$。最大降幅出现在 SH120（$-30.0\,\mathrm{kJ}$）、SG120（$-18.6\,\mathrm{kJ}$）和 SH90（$-6.5\,\mathrm{kJ}$），其中通过子集 DP 重排序和跨路径移动重新平衡接近容量的路径，缓解了非线性载荷--高度和避障惩罚。
     \item \emph{解耦为何重要。} 早期将细网格再定价放入列生成循环的原型因标签数量而停滞。将认证移至后处理阶段消除了这种干扰，因此报告的界按构造不会差于基础运行。
 \end{enumerate}
 
 \subsection{证书收敛性与下界质量}\label{subsec:certificate_quality}
 
-在线补充材料图~S5.2 报告九个单元的证书质量。面板~(a) 比较解耦后处理前后的认证间隙，面板~(b) 分离下界增益 $\Delta\mathrm{LB}$ 与上界增益 $\Delta\mathrm{UB}$。每个单元的间隙都下降：下界通道在循环内定价使用粗网格的 60 节点实例上贡献，而在 90 和 120 节点实例上循环内前沿定价器已经在细网格上运行，改进来自原始引擎。由于定理~\ref{thm:farley} 在任意记录的对偶快照处认证下界，定理~\ref{thm:engine_monotonicity} 认证原始引擎，间隙收紧是逐组件有效的，而不是单一轨迹的偶然产物。
+补充材料图~S2 报告九个单元的证书质量。面板~(a) 比较解耦后处理前后的认证间隙，面板~(b) 分离下界增益 $\Delta\mathrm{LB}$ 与上界增益 $\Delta\mathrm{UB}$。每个单元的间隙都下降：下界通道在循环内定价使用粗网格的 60 节点实例上贡献，而在 90 和 120 节点实例上循环内前沿定价器已经在细网格上运行，改进来自原始引擎。由于定理~\ref{thm:farley} 在任意记录的对偶快照处认证下界，定理~\ref{thm:engine_monotonicity} 认证原始引擎，间隙收紧是逐组件有效的，而不是单一轨迹的偶然产物。
 
-由于随时下界在每次迭代都有效，认证间隙可以通过运行列生成和分支定界直至收敛来闭合。本实验改为从同一次基础运行出发，在完成时比较四个分支，后处理时间列于表 S5.3。到达最优时间比较会记录下界首次满足当前解的那个迭代。同样的记录使监管者能够核查所报告的间隙（第~\ref{sec:discussion} 节）。
+由于随时下界在每次迭代都有效，认证间隙可以通过运行列生成和分支定界直至收敛来闭合。本实验改为从同一次基础运行出发，在完成时比较四个分支，后处理时间列于表 S3。到达最优时间比较会记录下界首次满足当前解的那个迭代。同样的记录使监管者能够核查所报告的间隙（第~\ref{sec:discussion} 节）。
 
 \subsection{平面与三维模型及城市形态}\label{subsec:model_value}
 
@@ -1031,17 +1043,17 @@ All & 108 & 105 & +1.136 (4.87) & +7.126 (15.82) & 84/108 & 108/108 \\
 \toprule
 实例 & $\Lambda_1$（二维自估） & $\Lambda_2$（二维在三维中执行） & $\Lambda_3$（Aero-GCS） & 低估（$\Lambda_2/\Lambda_1$） & 节能量 \\
 \midrule
-新加坡 60 & 849.5 & 1442.8 & 1049.1 & 1.70$\times$ & 27.3\% \\
-新加坡 90 & 1267.2 & 1933.8 & 1527.1 & 1.53$\times$ & 21.0\% \\
-新加坡 120 & 1654.6 & 2835.7 & 2032.5 & 1.71$\times$ & 28.3\% \\
-深圳 60 & 860.1 & 1585.5 & 1154.9 & 1.84$\times$ & 27.2\% \\
-深圳 90 & 1283.7 & 2468.7 & 1617.9 & 1.92$\times$ & 34.5\% \\
-深圳 120 & 1666.1 & 2715.6 & 2047.0 & 1.63$\times$ & 24.6\% \\
-上海 60 & 859.2 & 1864.1 & 1161.2 & 2.17$\times$ & 37.7\% \\
-上海 90 & 1283.1 & 2579.0 & 1681.1 & 2.01$\times$ & 34.8\% \\
-上海 120 & 1649.5 & 3319.2 & 2149.6 & 2.01$\times$ & 35.2\% \\
+新加坡 60 & 849.5 & 1095.4 & 951.7 & 1.29$\times$ & 13.1\% \\
+新加坡 90 & 1267.2 & 1627.7 & 1423.9 & 1.28$\times$ & 12.5\% \\
+新加坡 120 & 1654.6 & 2238.9 & 1914.6 & 1.35$\times$ & 14.5\% \\
+深圳 60 & 860.1 & 1460.4 & 1073.7 & 1.70$\times$ & 26.5\% \\
+深圳 90 & 1283.7 & 2129.9 & 1545.8 & 1.66$\times$ & 27.4\% \\
+深圳 120 & 1666.1 & 2461.9 & 1988.7 & 1.48$\times$ & 19.2\% \\
+上海 60 & 859.2 & 1567.2 & 1074.6 & 1.82$\times$ & 31.4\% \\
+上海 90 & 1283.1 & 2264.0 & 1573.3 & 1.76$\times$ & 30.5\% \\
+上海 120 & 1649.5 & 2996.1 & 2027.1 & 1.82$\times$ & 32.3\% \\
 \midrule
-\textbf{均值} & \textbf{1263.7} & \textbf{2304.9} & \textbf{1602.3} & \textbf{1.82$\times$} & \textbf{30.5\%} \\
+\textbf{均值} & \textbf{1263.7} & \textbf{1982.4} & \textbf{1508.1} & \textbf{1.57$\times$} & \textbf{23.9\%} \\
 \bottomrule
 \end{tabular}
 
@@ -1055,14 +1067,14 @@ All & 108 & 105 & +1.136 (4.87) & +7.126 (15.82) & 84/108 & 108/108 \\
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.72\textwidth]{F1_2d_fatal_failure.png}
-\caption{匹配释放前悬停核算下，90 节点实例（SG/SZ/SH；$N=90$；kJ）上的平面模型能量低估。$\Lambda_1$：二维自估；$\Lambda_2$：相同二维路径通过在线三维预言机回放（净空 + 匹配悬停）；$\Lambda_3$：认证的 Aero-GCS 解。下文引用的范围覆盖表~\ref{tab:2d_counterfactual} 的全部九个实例：匹配悬停的二维自估比三维回放低 1.53--2.17$\times$（飞行通道 3.89--6.54$\times$），18.1\% 的二维架次突破 360 kJ 上限，Aero-GCS 节省 21.0--37.7\% 的实际执行能量。}
+\caption{匹配释放前悬停核算下，90 节点实例（SG/SZ/SH；$N=90$；kJ）上的平面模型能量低估。$\Lambda_1$：二维自估；$\Lambda_2$：相同二维路径通过在线三维预言机回放（净空 + 匹配悬停）；$\Lambda_3$：认证的 Aero-GCS 解。下文引用的范围覆盖表~\ref{tab:2d_counterfactual} 的全部九个实例：匹配悬停的二维自估比三维回放低 1.28--1.82$\times$（飞行通道 2.41--5.41$\times$），11.1\% 的二维架次突破 360 kJ 上限，Aero-GCS 节省 12.5--32.3\% 的实际执行能量。}
 \label{fig:2d_fatal_failure}
 \end{figure}
 
 \begin{enumerate}[(1)]
-    \item \textbf{系统性低估（总量 1.53--2.17$\times$；飞行 3.89--6.54$\times$）}：在匹配释放前悬停约定下，二维自估为 $849.5$--$1666.1\,\mathrm{kJ}$（$\Lambda_1$），而相同路径通过在线三维预言机回放（$\Lambda_2$）成本为 $1442.8$--$3319.2\,\mathrm{kJ}$——总能量低估 \textbf{1.53--2.17$\times$}（机队聚合 $1.82\times$）。由于悬停在两侧记账相同，差异完全在飞行通道：平面飞行估计 $\Lambda_1-\text{hover}$ 比回放的三维飞行能量 $\Lambda_2-\text{hover}$ 低 \textbf{3.89--6.54$\times$}。
-    \item \textbf{真实节省（21.0\%--37.7\%）}：在完整空间感知下规划，Aero-GCS 节省 \textbf{21.0\%--37.7\%} 的已验证电池能量（$\Lambda_3$ 对 $\Lambda_2$；机队聚合 $30.5\%$）。
-    \item \textbf{电池安全危害}：在三维回放中，由二维方案回放的 $72$ 个架次中有 $13$ 个（$18.1\%$；平面方案使用 72 个架次，而认证路径为 73 条）突破 $360\,\mathrm{kJ}$ 电池限制——六个超过 $500\,\mathrm{kJ}$，最高 $716\,\mathrm{kJ}$（容量的 $1.99\times$）——而二维自估未标出任何违规（表~\ref{tab:2d_counterfactual}）。所有 Aero-GCS 路径（$\Lambda_3$）按构造遵守上限，同时节省高达 $37.7\%$：在所建模物理范围内，三维气动力学是电池安全规划的前提，而非成本精化。
+    \item \textbf{系统性低估（总量 1.28--1.82$\times$；飞行 2.41--5.41$\times$）}：在匹配释放前悬停约定下，二维自估为 $849.5$--$1666.1\,\mathrm{kJ}$（$\Lambda_1$），而相同路径通过在线三维预言机回放（$\Lambda_2$）成本为 $1095.4$--$2996.1\,\mathrm{kJ}$——总能量低估 \textbf{1.28--1.82$\times$}（机队聚合 $1.57\times$）。由于悬停在两侧记账相同，差异完全在飞行通道：平面飞行估计 $\Lambda_1-\text{hover}$ 比回放的三维飞行能量 $\Lambda_2-\text{hover}$ 低 \textbf{2.41--5.41$\times$}。
+    \item \textbf{真实节省（12.5\%--32.3\%）}：在完整空间感知下规划，Aero-GCS 节省 \textbf{12.5\%--32.3\%} 的已验证电池能量（$\Lambda_3$ 对 $\Lambda_2$；机队聚合 $23.9\%$）。
+    \item \textbf{电池安全危害}：在三维回放中，由二维方案回放的 $72$ 个架次中有 $8$ 个（$11.1\%$；平面方案使用 72 个架次，而认证路径为 73 条）突破 $360\,\mathrm{kJ}$ 电池限制——四个超过 $500\,\mathrm{kJ}$，最高 $701.8\,\mathrm{kJ}$（容量的 $1.95\times$）——而二维自估未标出任何违规（表~\ref{tab:2d_counterfactual}）。所有 Aero-GCS 路径（$\Lambda_3$）按构造遵守上限，同时节省高达 $32.3\%$：在所建模物理范围内，三维气动力学是电池安全规划的前提，而非成本精化。
 \end{enumerate}
 
 \subsubsection{能量通道分解：二维规划与三维优化轨迹}\label{subsubsec:energy_channels}
@@ -1071,30 +1083,30 @@ All & 108 & 105 & +1.136 (4.87) & +7.126 (15.82) & 84/108 & 108/108 \\
 \begin{figure}[!tbp]
 \centering
 \includegraphics[width=0.72\textwidth]{F3_energy_structure.png}
-\caption{四通道任务能量分解（城市同在线补充材料图~S5.1）。每个城市展示 $N=60/90/120$ 的认证三维方案（$\Lambda_3$），并在 $N=60$ 时展示通过相同预言机回放的重新求解二维调度（$\Lambda_2$）。柱状：任务能量份额（总量以 kJ 标注在右侧）——悬停（灰色）、直接巡航（蓝色）、越顶（橙色）、绕行（红色）。悬停在认证方案中占主导，为任务能量的 58.6\%--68.1\%；避障（越顶 + 绕行）占纯飞行能量的 80.8\%--96.2\%。}
+\caption{四通道任务能量分解（SG = 新加坡滨海湾，SZ = 深圳福田，SH = 上海陆家嘴）。每个城市展示 $N=60/90/120$ 的认证三维方案（$\Lambda_3$），并在 $N=60$ 时展示通过相同预言机回放的重新求解二维调度（$\Lambda_2$）。柱状：任务能量份额（总量以 kJ 标注在右侧）——悬停（灰色）、直接巡航（蓝色）、越顶（橙色）、绕行（红色）。悬停在认证方案中占主导，为任务能量的 63.1\%--72.9\%；避障（越顶 + 绕行）占纯飞行能量的 77.0\%--92.7\%。}
 \label{fig:energy_structure}
 \end{figure}
 \begin{enumerate}[(1)]
-    \item \textbf{悬停主导任务能量（58.6\%--68.1\%）}：包裹释放期间的定点保持是最大通道（平均 63.7\%），且这种主导是由停留驱动的而非内禀的：在 60 节点实例上，$20\,\mathrm{s}$ 停留将悬停份额降至 $41\%$--$47\%$，$90\,\mathrm{s}$ 停留将其提高至 $76\%$--$80\%$，而飞行侧分解保持不变。
-    \item \textbf{避障主导飞行能量（80.8\%--96.2\%）}：垂直越顶占纯飞行能量的 $52.5\%$--$80.2\%$，水平绕行占 $11.1\%$--$31.6\%$；无障碍直接飞行仅占 $3.8\%$--$19.2\%$。
-    \item \textbf{形态特征}：深圳（“高而稀疏”；138 座塔楼，平均高度 $220.1\,\mathrm{m}$）显示出最高的总避障份额（$93.4\%$--$96.2\%$），其中绕行吸收飞行能量的 $19.5\%$--$30.1\%$；上海（高垂直起降点）在 60 节点规模上具有最高越顶份额（$80.2\%$），在 90 节点上具有最大绕行份额（$31.6\%$）；新加坡（“密集而低矮”；342 栋建筑）具有最高直接份额（$14.5\%$--$19.2\%$）和悬停份额（$64.5\%$--$68.1\%$）。
+    \item \textbf{悬停主导任务能量（63.1\%--72.9\%）}：包裹释放期间的定点保持是最大通道（平均 67.6\%），且这种主导是由停留驱动的而非内禀的：较短的停留降低悬停份额，较长的停留提高该份额，而飞行侧分解保持不变。
+    \item \textbf{避障主导飞行能量（77.0\%--92.7\%）}：水平绕行占纯飞行能量的 $42.5\%$--$69.2\%$，垂直越顶占 $22.5\%$--$47.2\%$；无障碍直接飞行占 $7.3\%$--$23.0\%$。
+    \item \textbf{形态特征}：深圳（“高而稀疏”；138 座塔楼，平均高度 $220.1\,\mathrm{m}$）显示出最高的总避障份额（$90.9\%$--$92.7\%$），其中越顶吸收飞行能量的 $37.0\%$--$42.0\%$；上海（高垂直起降点）最依赖水平绕行（$43.4\%$--$69.2\%$，均值 $58.1\%$）；新加坡（“密集而低矮”；342 栋建筑）具有最高直接份额（$19.4\%$--$23.0\%$）和悬停份额（$70.7\%$--$72.9\%$）。
 \end{enumerate}
 
-在线补充材料表 S5.7 通过匹配悬停核算下分解两个分支，进一步细化 60 节点实例上的反事实。在 $\Lambda_2$ 下，垂直越顶吸收纯飞行能量的 \textbf{87.6\%--93.7\%}——平面最短路径直接切入建筑群，迫使反复的爬升--下降偏移——而直接巡航降至 $2.3\%$--$8.2\%$，绕行几乎未被使用（$4.0\%$--$6.4\%$）。三维优化方案重新平衡三个通道：越顶压缩回 $65.8\%$--$80.2\%$，直接巡航恢复到 $3.8\%$--$14.5\%$，有意绕行增长至 $11.1\%$--$19.7\%$。悬停份额从 $58.6\%$--$64.5\%$（$\Lambda_3$）降至 $36.4\%$--$46.8\%$（$\Lambda_2$），但这几乎完全是构成效应：两个方案以相同的停留服务相同的停靠点，因此绝对悬停支出几乎不变（SG/SZ/SH 上 $677$/$684$/$680$ 对 $675$/$682$/$678\,\mathrm{kJ}$，最多相差 $0.4\%$），份额下降仅仅是因为避障膨胀的飞行能量扩大了任务总量。因此，基本上所有执行能量节省都来自飞行能量（飞行通道占净减少的 $100\%$，悬停变化很小）：二维规划并未减少悬停；它只是放大了悬停周围的飞行能量。
+补充材料表 S7 通过匹配悬停核算下分解两个分支，进一步细化 60 节点实例上的反事实。在 $\Lambda_2$ 下，垂直越顶吸收纯飞行能量的 \textbf{34.1\%--59.4\%}，水平绕行占 $37.7\%$--$51.3\%$（平面最短路径切入建筑群，同时迫使爬升--下降与侧向绕行），而直接巡航仅为 $2.8\%$--$14.7\%$。三维优化方案重新平衡三个通道：越顶为 $27.2\%$--$41.9\%$，直接巡航为 $7.3\%$--$23.0\%$，有意绕行为 $42.5\%$--$61.6\%$。悬停份额从 $63.1\%$--$71.0\%$（$\Lambda_3$）降至 $43.3\%$--$61.6\%$（$\Lambda_2$），但这几乎完全是构成效应：两个方案以相同的停留服务相同的停靠点，因此绝对悬停支出几乎不变（SG/SZ/SH 上 $675.6$/$681.7$/$678.5$ 对 $674.7$/$682.4$/$678.0\,\mathrm{kJ}$，最多相差 $0.1\%$），份额下降仅仅是因为避障膨胀的飞行能量扩大了任务总量。因此，几乎所有执行能量节省都来自飞行能量（飞行通道占净减少的几乎 $100\%$，悬停变化可忽略）：二维规划并未减少悬停；它只是放大了悬停周围的飞行能量。
 
 
-匹配对轨迹比较在单架次层面分离了这种错误设定（图~\ref{fig:trajectory_compare}）：新加坡 60 节点实例的一个 10 客户架次在相同停靠点上飞行两次，一次采用平面重优化访问顺序（最近邻插入 + 2-opt；面板 a, c），一次采用三维优化顺序（面板 b, d）。两种顺序在平面度量下几乎持平（含匹配悬停 $155.8$ 对 $155.7\,\mathrm{kJ}$；平面顺序略高），但平面顺序消耗多 $21.0\%$ 的实际执行能量（$265.5$ 对 $209.8\,\mathrm{kJ}$）：平面目标是错误设定，而不仅仅是有偏代理。在三个 60 节点实例上，修正幅度从 $3.0\%$（上海）到 $21.0\%$（新加坡）不等；秩相关 $\rho$ 在三个城市中均发生变化（新加坡 $0.24 \to -0.46$，深圳 $0.42 \to 0.52$，上海 $-0.60 \to 1.00$），且载荷加权爬升功在九个单元中的八个下降（除新加坡 120 外的全部单元）——认证方案在承诺高高度爬升之前先卸下载荷（第~\ref{subsubsec:physics_panels} 节）。
+匹配对轨迹比较在单架次层面分离了这种错误设定（图~\ref{fig:trajectory_compare}）：新加坡 60 节点实例的一个 10 客户架次在相同停靠点上飞行两次，一次采用平面重优化访问顺序（最近邻插入 + 2-opt；面板 a, c），一次采用三维优化顺序（面板 b, d）。平面度量偏好其自身顺序（含匹配悬停 $172.3$ 对 $174.5\,\mathrm{kJ}$），但平面顺序消耗的实际执行能量比三维顺序多 $7.2\%$（$229.5$ 对 $212.9\,\mathrm{kJ}$）：平面目标是错误设定，而不仅仅是有偏代理。在三个 60 节点实例上，修正幅度从 $7.2\%$（新加坡）到 $15.8\%$（上海）不等；秩相关 $\rho$ 在三个城市中均发生变化（新加坡 $0.03 \to 0.61$，深圳 $0.73 \to 0.67$，上海 $-0.49 \to 0.69$），且载荷加权爬升功在全部九个单元下降——认证方案在承诺高高度爬升之前先卸下载荷（第~\ref{subsubsec:physics_panels} 节）。
 
 \begin{figure}[!tbp]
 \centering
 \includegraphics[width=0.65\textwidth]{F6_trajectory_sg60.png}
-\caption{新加坡 60 节点实例上的匹配对轨迹比较：一个 10 客户架次在两种访问顺序下飞行（a, c：平面最优；b, d：三维优化）。(a, b) 俯视轨迹（建筑渲染为 LOD1 棱柱；蓝色 = 直接，橙色 = 越顶，红色 = 绕行；节点标签给出访问顺序）。(c, d) 高度--距离剖面，右轴为机载载荷。两种顺序在平面度量下几乎持平（含匹配悬停 $155.8$ 对 $155.7\,\mathrm{kJ}$），但平面最优顺序消耗多 $21.0\%$ 的实际执行能量（$265.5$ 对 $209.8\,\mathrm{kJ}$）：二维目标是错误设定，而不仅仅是有偏代理。}
+\caption{新加坡 60 节点实例上的匹配对轨迹比较：一个 10 客户架次在两种访问顺序下飞行（a, c：平面最优；b, d：三维优化）。(a, b) 俯视轨迹（建筑渲染为 LOD1 棱柱；蓝色 = 直接，橙色 = 越顶，红色 = 绕行；节点标签给出访问顺序）。(c, d) 高度--距离剖面，右轴为机载载荷。平面度量偏好其自身顺序（含匹配悬停 $172.3$ 对 $174.5\,\mathrm{kJ}$），但平面最优顺序消耗的实际执行能量比三维顺序多 $7.2\%$（$229.5$ 对 $212.9\,\mathrm{kJ}$）：二维目标是错误设定，而不仅仅是有偏代理。}
 \label{fig:trajectory_compare}
 \end{figure}
 
-该修正既不特定于新加坡，也不特定于单一规模：在所有九个基准实例（三个城市，60、90 和 120 节点）上重复匹配对协议，每个单元都产生节省，从 $-1.6\%$ 到 $-26.6\%$，平均 $-12.7\%$（每架次 $-44.7\,\mathrm{kJ}$；表~\ref{tab:matched_pairs}；城市垂直剖面见在线补充材料表 S5.8）。相对于认证三维能量，相应的降幅为 $1.7\%$--$36.2\%$（平均 $15.9\%$）。
+该修正既不特定于新加坡，也不特定于单一规模：在所有九个基准实例（三个城市，60、90 和 120 节点）上重复匹配对协议，每个单元都产生节省，从 $-3.9\%$ 到 $-26.9\%$，平均 $-15.4\%$（每架次 $-52.3\,\mathrm{kJ}$；表~\ref{tab:matched_pairs}；城市垂直剖面见补充材料表 S8）。相对于认证三维能量，相应的降幅为 $4.0\%$--$36.9\%$（平均 $19.0\%$）。
 
-为解读每种顺序的爬升结构，令 $\sigma$ 表示架次在其客户集合 $\mathcal{C} \subseteq \mathcal{N}$ 上的访问顺序，仓库高度为 $z_0$，客户高度为 $z_i$，载荷需求为 $q_i$（在线补充材料表 S5.6）；令 $u_i$ 表示离开停靠点 $i$ 时的机载载荷质量，并记 $(x)^{+} = \max\{x, 0\}$。$\sigma$ 的载荷加权\emph{爬升功}仅对其爬升航段求和，
+为解读每种顺序的爬升结构，令 $\sigma$ 表示架次在其客户集合 $\mathcal{C} \subseteq \mathcal{N}$ 上的访问顺序，仓库高度为 $z_0$，客户高度为 $z_i$，载荷需求为 $q_i$（补充材料表 S6）；令 $u_i$ 表示离开停靠点 $i$ 时的机载载荷质量，并记 $(x)^{+} = \max\{x, 0\}$。$\sigma$ 的载荷加权\emph{爬升功}仅对其爬升航段求和，
 \begin{equation}\label{eq:climbwork}
 G_{\mathrm{cl}}(\sigma) \;=\; \sum_{(i,j)\,\in\,\sigma} u_i\,(z_j - z_i)^{+},
 \end{equation}
@@ -1119,22 +1131,22 @@ G_{\mathrm{cl}}^{\mathrm{id}} \;=\; G_{\mathrm{cl}}(\sigma^{\mathrm{id}}) \;=\; 
 \multirow{2}{*}{实例} & $\Delta$ 执行能量 [kJ (\%)] & 爬升功 [$\mathrm{kg}\cdot\mathrm{m}$] & 超额比 $\eta$ & $\rho$（顺序$\times$高度） & 越顶份额 \\
  & & 2D$\to$3D & 2D$\to$3D & 2D$\to$3D & 2D$\to$3D \\
 \midrule
-新加坡 60 & $-55.7$ ($-21.0\%$) & $198.2\to 196.5$ & $141\%\to 140\%$ & $0.24\to -0.46$ & $95.8\%\to 95.3\%$ \\
-新加坡 90 & $-90.9$ ($-26.6\%$) & $386.4\to 173.5$ & $269\%\to 121\%$ & $-0.47\to 0.67$ & $70.2\%\to 53.7\%$ \\
-新加坡 120 & $-3.7$ ($-1.6\%$) & $218.9\to 240.7$ & $118\%\to 129\%$ & $0.33\to -0.31$ & $82.9\%\to 89.7\%$ \\
-\textbf{均值} & $-50.1$ ($-16.4\%$) & $267.8\to 203.6$ & $176\%\to 130\%$ & $0.03\to -0.03$ & $83.0\%\to 79.6\%$ \\
+新加坡 60 & $-16.6$ ($-7.2\%$) & $234.6\to 175.5$ & $156\%\to 117\%$ & $0.03\to 0.61$ & $62.0\%\to 43.6\%$ \\
+新加坡 90 & $-57.6$ ($-20.0\%$) & $358.7\to 215.6$ & $204\%\to 123\%$ & $0.03\to 0.12$ & $56.1\%\to 52.5\%$ \\
+新加坡 120 & $-10.9$ ($-3.9\%$) & $290.1\to 242.8$ & $170\%\to 143\%$ & $-0.18\to -0.30$ & $45.9\%\to 41.9\%$ \\
+\textbf{均值} & $-28.4$ ($-10.4\%$) & $294.5\to 211.3$ & $177\%\to 127\%$ & $-0.04\to 0.14$ & $54.7\%\to 46.0\%$ \\
 \addlinespace[2.5pt]
-深圳 60 & $-56.1$ ($-13.7\%$) & $430.3\to 296.1$ & $171\%\to 118\%$ & $0.42\to 0.52$ & $100.0\%\to 98.1\%$ \\
-深圳 90 & $-24.8$ ($-7.2\%$) & $346.5\to 302.3$ & $133\%\to 116\%$ & $0.81\to 0.46$ & $100.0\%\to 100.0\%$ \\
-深圳 120 & $-24.9$ ($-6.9\%$) & $394.8\to 319.2$ & $145\%\to 117\%$ & $0.50\to 0.41$ & $100.0\%\to 100.0\%$ \\
-\textbf{均值} & $-35.2$ ($-9.3\%$) & $390.5\to 305.9$ & $149\%\to 117\%$ & $0.58\to 0.46$ & $100.0\%\to 99.4\%$ \\
+深圳 60 & $-51.5$ ($-13.4\%$) & $437.4\to 307.3$ & $172\%\to 121\%$ & $0.73\to 0.67$ & $67.1\%\to 54.8\%$ \\
+深圳 90 & $-92.1$ ($-22.2\%$) & $533.4\to 306.4$ & $201\%\to 115\%$ & $0.76\to 0.54$ & $76.4\%\to 43.3\%$ \\
+深圳 120 & $-56.7$ ($-15.0\%$) & $522.2\to 362.7$ & $189\%\to 131\%$ & $0.56\to 0.26$ & $61.1\%\to 41.6\%$ \\
+\textbf{均值} & $-66.8$ ($-16.9\%$) & $497.7\to 325.5$ & $187\%\to 122\%$ & $0.68\to 0.49$ & $68.2\%\to 46.6\%$ \\
 \addlinespace[2.5pt]
-上海 60 & $-10.2$ ($-3.0\%$) & $612.3\to 456.0$ & $134\%\to 100\%$ & $-0.60\to 1.00$ & $100.0\%\to 100.0\%$ \\
-上海 90 & $-28.8$ ($-8.2\%$) & $600.6\to 551.9$ & $124\%\to 114\%$ & $0.04\to 0.06$ & $97.3\%\to 61.4\%$ \\
-上海 120 & $-107.6$ ($-26.4\%$) & $523.2\to 302.9$ & $279\%\to 161\%$ & $-0.11\to 0.14$ & $94.6\%\to 90.1\%$ \\
-\textbf{均值} & $-48.9$ ($-12.5\%$) & $578.7\to 436.9$ & $179\%\to 125\%$ & $-0.22\to 0.40$ & $97.3\%\to 83.8\%$ \\
+上海 60 & $-55.8$ ($-15.8\%$) & $639.5\to 491.4$ & $137\%\to 106\%$ & $-0.49\to 0.69$ & $19.8\%\to 23.3\%$ \\
+上海 90 & $-48.1$ ($-14.5\%$) & $594.6\to 484.6$ & $134\%\to 109\%$ & $-0.24\to 0.59$ & $41.4\%\to 47.3\%$ \\
+上海 120 & $-81.4$ ($-26.9\%$) & $390.0\to 137.3$ & $321\%\to 113\%$ & $0.29\to 0.95$ & $20.2\%\to 21.8\%$ \\
+\textbf{均值} & $-61.8$ ($-19.1\%$) & $541.4\to 371.1$ & $197\%\to 109\%$ & $-0.14\to 0.74$ & $27.1\%\to 30.8\%$ \\
 \midrule
-\textbf{均值（9 单元）} & $-44.7$ ($-12.7\%$) & $412.4\to 315.5$ & $168\%\to 124\%$ & $0.13\to 0.28$ & $93.4\%\to 87.6\%$ \\
+\textbf{均值（9 单元）} & $-52.3$ ($-15.4\%$) & $444.5\to 302.6$ & $187\%\to 120\%$ & $0.16\to 0.46$ & $50.0\%\to 41.1\%$ \\
 \bottomrule
 \end{tabular*}
 \begin{minipage}{\textwidth}
@@ -1142,30 +1154,25 @@ G_{\mathrm{cl}}^{\mathrm{id}} \;=\; G_{\mathrm{cl}}(\sigma^{\mathrm{id}}) \;=\; 
 \end{minipage}
 \end{table}
 
-跨规模均值遵循形态梯度：深圳虽然稀疏的超高塔楼使高度在很大程度上未被编码，但仍迫使长距离越顶航段，因此其平均顺序修正最小（$-9.3\%$；单个架次 $-6.9\%$ 到 $-13.7\%$），而上海（$-12.5\%$，包括 120 节点处 $-26.4\%$ 的离群值，其超额比从 $279\%$ 降至 $161\%$）和新加坡（$-16.4\%$，60 节点 $-21.0\%$，超额比 $141\%\to140\%$）修正更多。在九个单元中的八个，平面度量在其自身度量下偏好自身顺序（新加坡 60 为例外，两种顺序相差约 $0.11\,\mathrm{kJ}$，平面度量略偏好三维顺序），而执行能量结论在全部九个单元中相反（三维顺序总是产生更低的执行能量）。
+跨规模均值遵循形态梯度：上海的平均顺序修正最大（$-19.1\%$；单个架次 $-14.5\%$ 到 $-26.9\%$，在 120 节点处达到最大单次收益 $81.4\,\mathrm{kJ}$，其超额比从 $321\%$ 降至 $113\%$），深圳居中（$-16.9\%$，单个架次 $-13.4\%$ 到 $-22.2\%$），新加坡最小（$-10.4\%$，单个架次 $-3.9\%$ 到 $-20.0\%$）。在全部九个单元中平面度量偏好其自身顺序，而执行能量结论在全部九个单元中相反（三维顺序总是产生更低的执行能量）。
 
-机制与证书可以一起解读。由定理~\ref{thm:kinetic}，阶段内速度优化与瞬态动能功解耦，因此访问顺序仅通过其诱导的坡度剖面对能量起作用：爬升功在九个单元中的八个下降，平均超额比从 $168\%$ 降至 $124\%$，因为平面顺序碎片化的接近满载荷爬升（越顶航段占飞行能量的 $70.2$--$100\%$）被第~\ref{subsubsec:physics_panels} 节的陡峭高度惩罚（每 100 m 偏移 $2.75$--$2.90\times$）定价。在新加坡 120 中出现次级通道——载荷加权爬升功略有上升而节省仍然存在（$-1.6\%$）——表明爬升功是有信息量但非穷尽的诊断。平面分支在其自身二维模型下是最优的（由同一分支定价框架求解），因此这一比较是在两个优化调度之间，而不是启发式方法与精确方法之间。三维调度还带有认证间隙（定理~\ref{thm:farley}；SG60 上 $2.70\%$，且其认证区间在 10 客户实例上包含精确最优值）。
+机制与证书可以一起解读。由定理~\ref{thm:kinetic}，阶段内速度优化与瞬态动能功解耦，因此访问顺序仅通过其诱导的坡度剖面对能量起作用：爬升功在全部九个单元下降，平均超额比从 $187\%$ 降至 $120\%$，因为平面顺序碎片化的接近满载荷爬升（越顶航段占飞行能量的 $19.8\%$--$76.4\%$）被第~\ref{subsubsec:physics_panels} 节的陡峭高度惩罚（每 100 m 偏移 $2.75$--$2.90\times$）定价。在新加坡 120 中节省最小（$-3.9\%$），尽管载荷加权爬升功下降 $16.3\%$，表明爬升功是有信息量但非穷尽的诊断。平面分支在其自身二维模型下是最优的（由同一分支定价框架求解），因此这一比较是在两个优化调度之间，而不是启发式方法与精确方法之间。三维调度还带有认证间隙（定理~\ref{thm:farley}；SG60 上 $1.99\%$，且其认证区间在 10 客户实例上包含精确最优值）。
 
-这些模式随城市形态变化。深圳（138 座高而稀疏的塔楼，平均屋顶高度 $220.1\,\mathrm{m}$）使高度在很大程度上未被编码：在 $N=60$ 时二维顺序达到 $\eta = 171\%$，重排序在 60 节点和 90 节点分别削减执行能量 $13.7\%$ 和 $7.2\%$（平均 $9.3\%$）。上海（客户平均高度 $131.4\,\mathrm{m}$，最高 $637\,\mathrm{m}$）部分编码高度；重排序使执行能量变化 $3.0\%$--$26.4\%$（平均 $12.5\%$）。新加坡（342 栋建筑，客户平均高度 $49.5\,\mathrm{m}$）高度变化适中且任务由悬停主导（$64.5\%$--$68.1\%$），因此三维规划更多体现在悬停调度和局部避障上；重排序仍带来平均 $16.4\%$ 的节省。三维规划的价值随平面距离所遗漏的高度信号份额而上升。
+这些模式随城市形态变化。深圳（138 座高而稀疏的塔楼，平均屋顶高度 $220.1\,\mathrm{m}$）使高度在很大程度上未被编码：在 $N=60$ 时二维顺序达到 $\eta = 172\%$，重排序在 60、90 和 120 节点分别削减执行能量 $13.4\%$、$22.2\%$ 和 $15.0\%$（平均 $16.9\%$）。上海（客户平均高度 $131.4\,\mathrm{m}$，最高 $637\,\mathrm{m}$）部分编码高度；重排序使执行能量变化 $14.5\%$--$26.9\%$（平均 $19.1\%$）。新加坡（342 栋建筑，客户平均高度 $49.5\,\mathrm{m}$）高度变化适中且任务由悬停主导（$70.7\%$--$72.9\%$），因此三维规划更多体现在悬停调度和局部避障上；重排序仍带来平均 $10.4\%$ 的节省。三维规划的价值随平面距离所遗漏的高度信号份额而上升。
 
 \subsubsection{匹配释放前悬停核算的平面基准}\label{subsubsec:2d_matched}
 
 为分离三维路径和障碍净空对飞行能量的贡献，平面基准采用与三维模型\emph{完全相同}的释放前悬停约定和释放时刻。对于平面弧 $(i,j)$ 和载荷 $w\in[0,Q_{\max}]$，定义
-\begin{equation}\label{eq:planar_arc_cost}
-\hat{c}^{\,2D}_{ij}(w)
-   = c^{2D}_{ij}(w)+e_j^{\mathrm{hov}}(w),
-\qquad
-c^{2D}_{ij}(w)
-   = \min_{v_h\in(0,v_h^{\max}]}
-       \frac{P_{\mathrm{BEMT}}\big(v_h,0,W(w)\big)}{v_h}\,
-       d_{ij}^{xy},
-\qquad
-e_j^{\mathrm{hov}}(w)=
+\begin{align}
+\hat{c}^{\,2D}_{ij}(w) &= c^{2D}_{ij}(w)+e_j^{\mathrm{hov}}(w), \label{eq:planar_arc_cost}\\
+c^{2D}_{ij}(w) &= \min_{v_h\in(0,v_h^{\max}]}
+       \frac{P_{\mathrm{BEMT}}\big(v_h,0,W(w)\big)}{v_h}\, d_{ij}^{xy}, \nonumber\\
+e_j^{\mathrm{hov}}(w) &=
 \begin{cases}
 P_{\mathrm{BEMT}}\big(0,0,W(w)\big)\,\tau_j, & j\in\mathcal{N},\\
 0, & j=0,
-\end{cases}
-\end{equation}
+\end{cases} \nonumber
+\end{align}
 其中 $d_{ij}^{xy}=\|\mathbf{p}_j^{xy}-\mathbf{p}_i^{xy}\|_2$ 且 $W(w)=W_{\min}+w g$。与三维模型一样，弧段收费按弧上携带的\emph{释放前}载荷评估，即在目的地 $j$ 释放 $q_j$ 之前的载荷；沿平面路径 $0=i_0,i_1,\dots,i_m,0$，后缀载荷为 $w_{i_t}=\sum_{s=t+1}^{m}q_{i_s}$（$w_{i_m}=0$），因此 $c^{2D}_{r}=\sum_{t=0}^{m-1}\big[c^{2D}_{i_t i_{t+1}}(w_{i_t})+e_{i_{t+1}}^{\mathrm{hov}}(w_{i_t})\big]+c^{2D}_{i_m0}(0)$。平面分支 $\Lambda_1$ 在相同实例、机队、载荷网格和分支定价协议下于该成本上求解，与三维分支相同；$\Lambda_2$ 通过三维在线预言机回放相同路径序列，带障碍净空和\emph{相同}的释放前悬停项；$\Lambda_3$ 是认证三维解。由于悬停项、其释放前载荷和释放时刻在三个分支中完全相同，$\Lambda_2$ 与 $\Lambda_3$ 之间的差异（以及平面自估与三维执行成本之间的差异）归因于飞行能量项——爬升/下降剖面、避障和三维访问顺序——而非悬停记账不对称。从 $\Lambda_1$ 中删除悬停会把表面低估夸大为整个悬停通道，并将飞行能量效应与记账遗漏混为一谈；因此所有报告的二维对三维比较均采用上述匹配约定。
 
 \subsubsection{微观气动敏感性：载荷与高度惩罚}\label{subsubsec:physics_panels}
@@ -1173,7 +1180,7 @@ P_{\mathrm{BEMT}}\big(0,0,W(w)\big)\,\tau_j, & j\in\mathcal{N},\\
 下述所有敏感性均在单个飞行弧段上孤立测量，因此实验探测的是能量函数的形状而非路由结果。对每个实例，确定性采样 300 条弧：所有仓库到客户弧加带种子的随机客户对，去重并截断至 300。\emph{载荷敏感性}（面板 a--c）读取在线障碍感知弧段成本预言机：满载对空载比 $\varrho_{\mathrm{pay}} = c_{ij}(Q_{\max})/c_{ij}(0)$ 在全部九个实例的 2,700 条弧上评估（每实例 300 条），面板可视化 60 节点实例中位于第 20/50/80 高度百分位的客户。\emph{高度敏感性}（面板 d--f）是在三个 60 节点实例（900 条弧）上的纯飞行物理实验：每条弧仅通过其水平长度进入，$h=0$ 基线为变分最优平飞，每个强制偏移 $h \in \{10, \ldots, 120\}$ m（10 m 步长）以偏移剖面飞行（爬升 $h$ 米、巡航、然后下降 $h$ 米，即飞越高度为 $h$ 的障碍），速度剖面由同一变分求解器在相同飞行包络内重新优化，分别在空载（$20\,\mathrm{N}$）、半载（$25\,\mathrm{N}$）和满载（$30\,\mathrm{N}$）总重量下进行。由于机载电池不能回馈，下降阶段仍消耗正功率，而爬升阶段在高诱导功率下运行，因此偏移的净成本严格为正，并随总重量放大：
 
 \begin{enumerate}[(1)]
-    \item \textbf{超线性载荷缩放的窄带（1.69--1.73）}：图~\ref{fig:physics_panels}(a--c) 绘制弧段能量随载荷在从空载（$q=0$）到容量（$Q_{\max} = 1.019\,\mathrm{kg}$）的 21 个离散切片上变化。在所有三个城市中，满载对空载弧段能量比 $\varrho_{\mathrm{pay}} = c_{ij}(Q_{\max})/c_{ij}(0)$ 收敛到同一窄带 \textbf{1.69 至 1.73}。该经验带具有直接的物理意义：
+    \item \textbf{超线性载荷缩放的窄带（1.69--1.74）}：图~\ref{fig:physics_panels}(a--c) 绘制弧段能量随载荷在从空载（$q=0$）到容量（$Q_{\max} = 1.019\,\mathrm{kg}$）的 21 个离散切片上变化。在所有三个城市中，满载对空载弧段能量比 $\varrho_{\mathrm{pay}} = c_{ij}(Q_{\max})/c_{ij}(0)$ 收敛到同一窄带 \textbf{1.69 至 1.74}。该经验带具有直接的物理意义：
     \begin{enumerate}[(i)]
         \item 距离线性模型预测 $\varrho_{\mathrm{pay}} = 1.00$；
         \item 仿射载荷模型（$E = (\vartheta_0 + \vartheta_1 W)\,d_{ij}$）至多预测总重量比 $30/20 = 1.50$；
@@ -1183,12 +1190,12 @@ P_{\mathrm{BEMT}}\big(0,0,W(w)\big)\,\tau_j, & j\in\mathcal{N},\\
     \begin{figure}[!tbp]
 \centering
 \includegraphics[width=0.80\textwidth]{F2_physics_panels.png}
-\caption{微观气动敏感性（60 节点实例；城市同在线补充材料图~S5.1；能量单位 kJ）。(a--c) 位于第 20/50/80 高度百分位客户的仓库到客户弧的弧段能量随载荷变化（$n_q^{\mathrm{pay}} = 21$ 个网格层，从空载到 $Q_{\max} = 1.019\,\mathrm{kg}$）。(d--f) 在空载（$20\,\mathrm{N}$）、半载（$25\,\mathrm{N}$）和满载（$30\,\mathrm{N}$）总重量下，300 条采样弧在强制垂直偏移 $h \in [10, 120]\,\mathrm{m}$ 下的平均绝对弧段能量；$h = 0$ 为平飞最优基线。在 $30\,\mathrm{N}$ MTOW 下，平均弧段能量从 $h = 10\,\mathrm{m}$ 的 14.8--15.5 kJ 升至 $h = 120\,\mathrm{m}$ 的 44.4--45.0 kJ。}
+\caption{微观气动敏感性（60 节点实例；SG = 新加坡滨海湾，SZ = 深圳福田，SH = 上海陆家嘴；能量单位 kJ）。(a--c) 位于第 20/50/80 高度百分位客户的仓库到客户弧的弧段能量随载荷变化（$n_q^{\mathrm{pay}} = 21$ 个网格层，从空载到 $Q_{\max} = 1.019\,\mathrm{kg}$）。(d--f) 在空载（$20\,\mathrm{N}$）、半载（$25\,\mathrm{N}$）和满载（$30\,\mathrm{N}$）总重量下，300 条采样弧在强制垂直偏移 $h \in [10, 120]\,\mathrm{m}$ 下的平均绝对弧段能量；$h = 0$ 为平飞最优基线。在 $30\,\mathrm{N}$ MTOW 下，平均弧段能量从 $h = 10\,\mathrm{m}$ 的 14.8--15.5 kJ 升至 $h = 120\,\mathrm{m}$ 的 44.3--45.0 kJ。}
 \label{fig:physics_panels}
 \end{figure}
 我们提醒，这种跨城市一致性主要是共享气动模型的属性，而非独立证据：三个城市都用同一 BEMT 功率律评估，因此一致性确认了实现一致性，而该窄带位于平飞 BEMT 预测（$\approx 1.58$）与纯悬停诱导上限 $(30/20)^{3/2} \approx 1.84$ 之间，其位置由旋翼诱导功率缩放和每条弧的爬升份额决定 \citep{stolaroff2018energy,gong2023modelling}。
-    \item \textbf{城市高度分层}：边际能耗 $\Delta E_{\mathrm{arc}} = c_{ij}(Q_{\max}) - c_{ij}(0)$ 呈现鲜明的城市分层：上海最高（$34.0\,\mathrm{kJ}$），深圳居中（$30.6\,\mathrm{kJ}$），新加坡最低（$23.1\,\mathrm{kJ}$）。该排序与平均垂直起降点高度排序一致（$131.4\,\mathrm{m} > 76.7\,\mathrm{m} > 49.5\,\mathrm{m}$），表明配送高度放大了载荷惩罚。
-    \item \textbf{陡峭高度爬升惩罚}：图~\ref{fig:physics_panels}(d--f) 评估空载（$20\,\mathrm{N}$）、半载（$25\,\mathrm{N}$）和满载（$30\,\mathrm{N}$）总重量下强制垂直偏移 $h \in [10, 120]\,\mathrm{m}$，绘制 300 弧样本的平均绝对弧段能量，以 $h=0$ 平飞最优为基线。在 $30\,\mathrm{N}$ MTOW 下，平均弧段能量从 $10\,\mathrm{m}$ 的 $14.8$--$15.5\,\mathrm{kJ}$ 陡增至 $120\,\mathrm{m}$ 强制偏移的 $44.4$--$45.0\,\mathrm{kJ}$，相对空载飞行器基线（$120\,\mathrm{m}$ 时 $26.8$--$27.2\,\mathrm{kJ}$）高出 $+17.6$--$17.8\,\mathrm{kJ}$（$+65\%$）。相对平飞，$100\,\mathrm{m}$ 偏移使平均弧段能量膨胀 \textbf{2.75$\times$ 至 2.90$\times$}（均值之比；平均逐弧比达到 \textbf{4.38$\times$ 至 5.56$\times$}），造成平均 $24.0$--$24.6\,\mathrm{kJ}$ 的弧段能量惩罚。逐弧平均比高于均值之比是因为逐弧比分布右偏：平飞基线低的弧段受偏移放大最多。这种剧烈惩罚的原因是俯仰角和垂直爬升速度限制迫使无人机在较长时间内处于高诱导功率、低速度工况。
+    \item \textbf{城市高度分层}：边际能耗 $\Delta E_{\mathrm{arc}} = c_{ij}(Q_{\max}) - c_{ij}(0)$ 呈现鲜明的城市分层：上海最高（$23.1\,\mathrm{kJ}$），深圳居中（$16.9\,\mathrm{kJ}$），新加坡最低（$14.2\,\mathrm{kJ}$）。该排序与平均垂直起降点高度排序一致（$131.4\,\mathrm{m} > 76.7\,\mathrm{m} > 49.5\,\mathrm{m}$），表明配送高度放大了载荷惩罚。
+    \item \textbf{陡峭高度爬升惩罚}：图~\ref{fig:physics_panels}(d--f) 评估空载（$20\,\mathrm{N}$）、半载（$25\,\mathrm{N}$）和满载（$30\,\mathrm{N}$）总重量下强制垂直偏移 $h \in [10, 120]\,\mathrm{m}$，绘制 300 弧样本的平均绝对弧段能量，以 $h=0$ 平飞最优为基线。在 $30\,\mathrm{N}$ MTOW 下，平均弧段能量从 $10\,\mathrm{m}$ 的 $14.8$--$15.5\,\mathrm{kJ}$ 陡增至 $120\,\mathrm{m}$ 强制偏移的 $44.3$--$45.0\,\mathrm{kJ}$，相对空载飞行器基线（$120\,\mathrm{m}$ 时 $26.8$--$27.2\,\mathrm{kJ}$）高出 $+17.5$--$17.8\,\mathrm{kJ}$（$+65\%$）。相对平飞，$100\,\mathrm{m}$ 偏移使平均弧段能量膨胀 \textbf{2.75$\times$ 至 2.90$\times$}（均值之比；平均逐弧比达到 \textbf{4.38$\times$ 至 5.56$\times$}），造成平均 $24.0$--$24.6\,\mathrm{kJ}$ 的弧段能量惩罚。逐弧平均比高于均值之比是因为逐弧比分布右偏：平飞基线低的弧段受偏移放大最多。这种剧烈惩罚的原因是俯仰角和垂直爬升速度限制迫使无人机在较长时间内处于高诱导功率、低速度工况。
 \end{enumerate}
 
 %% ============================================================
@@ -1196,9 +1203,13 @@ P_{\mathrm{BEMT}}\big(0,0,W(w)\big)\,\tau_j, & j\in\mathcal{N},\\
 %% ============================================================
 \section{讨论}\label{sec:discussion}
 
+本节将认证结果解释为对空域设计、机队运行以及当前模型边界的启示。
+
+本节将认证结果解释为对空域设计、机队运行以及当前模型边界的启示。
+
 \subsection{空域设计、垂直起降点选址与监管启示}\label{subsec:disc_airspace}
 
-市政航空监管机构通常将低空走廊设计为固定高度的水平管道。本研究的实证结果表明，此类走廊设计应被重新考虑，因为垂直爬升惩罚使同一高度变化的势能功相形见绌（第~\ref{subsubsec:physics_panels} 节），且悬停停留占电池消耗的 58.6\%--68.1\%（平均 63.7\%）。因此，空域规划者应设计多层级倾斜过境走廊，最小化陡峭爬升角（$\gamma_{\mathrm{climb}} \le 25^\circ$），并将高层垂直起降点聚集在专用的垂直到达通道内。
+市政航空监管机构通常将低空走廊设计为固定高度的水平管道。本研究的实证结果表明，此类走廊设计应被重新考虑，因为垂直爬升惩罚使同一高度变化的势能功相形见绌（第~\ref{subsubsec:physics_panels} 节），且悬停停留占电池消耗的 63.1\%--72.9\%（平均 67.6\%）。因此，空域规划者应设计多层级倾斜过境走廊，最小化陡峭爬升角（$\gamma_{\mathrm{climb}} \le 25^\circ$），并将高层垂直起降点聚集在专用的垂直到达通道内。
 
 配送运营方必须认识到，屋顶配送并不总是优于地面投递柜：在垂直起降点位于高海拔的摩天大楼群中（基准中客户平均高度 $131.4\,\mathrm{m}$），满载爬升的气动惩罚相当可观。在 30--60~m 高度设置中间空中露台枢纽，可在障碍净空和爬升功率惩罚之间取得有利折中。
 
@@ -1206,41 +1217,41 @@ Aero-GCS 还提供具有数学认证的基准测试方法，使公共监管者�
 
 \subsection{机队调度、运行风险与物流性能}\label{subsec:disc_ops}
 
-从运行角度看，机队调度员在规划每日架次时必须考虑载荷相关的放电非线性。由于满载起飞相对空载巡航产生 1.69--1.73$\times$ 的满载对空载弧段能量比，调度员应安排配送顺序，使最重的包裹在架次早期送达最低高度的停靠点，从而最小化最大起飞总重量下的高高度爬升。此外，本文未建模环境温度和电池退化；因此商业运营方应根据路径特定高度剖面而非静态制造商续航数据来确定电池储备。
+从运行角度看，机队调度员在规划每日架次时必须考虑载荷相关的放电非线性。由于满载起飞相对空载巡航产生 1.69--1.74$\times$ 的满载对空载弧段能量比，调度员应安排配送顺序，使最重的包裹在架次早期送达最低高度的停靠点，从而最小化最大起飞总重量下的高高度爬升。此外，本文未建模环境温度和电池退化；因此商业运营方应根据路径特定高度剖面而非静态制造商续航数据来确定电池储备。
 
-除节能外，该框架直接影响运行风险。1.53--2.17$\times$ 的匹配悬停低估（飞行通道 3.89--6.54$\times$）并非无害近似：在空中电池耗尽会导致推力丧失和失控坠落的工况下，按距离预算的规划器可能派遣无人机进入无法完成的航段。将水平和屋顶净空（$d_{\mathrm{safe}}$、$z_{\mathrm{safe}}$）编码为硬约束，使每条返回路径都以规定裕度避让建成环境，因此避障是可行集的性质，而非事后修复。最后，随时下界为每个方案给出与最优值之间的认证距离，安全论证可以直接引用。在密集城市空域中，乐观方案的代价不是延误而是地面撞击，这些性质支持安全保证的运行。
+除节能外，该框架直接影响运行风险。1.28--1.82$\times$ 的匹配悬停低估（飞行通道 2.41--5.41$\times$）并非无害近似：在空中电池耗尽会导致推力丧失和失控坠落的工况下，按距离预算的规划器可能派遣无人机进入无法完成的航段。将水平和屋顶净空（$d_{\mathrm{safe}}$、$z_{\mathrm{safe}}$）编码为硬约束，使每条返回路径都以规定裕度避让建成环境，因此避障是可行集的性质，而非事后修复。最后，随时下界为每个方案给出与最优值之间的认证距离，安全论证可以直接引用。在密集城市空域中，乐观方案的代价不是延误而是地面撞击，这些性质支持安全保证的运行。
 
-若纯粹视为物流性能，相同结果界定的是配送企业而非飞行器的运行包络。每 $360\,\mathrm{kJ}$ 机队能量，认证三维方案可运载 18.3--21.1 个包裹（约每个妥投包裹 17.1--19.7\,kJ），而当同一机队按平面规划顺序飞行时仅运载 11.4--16.6 个包裹（每包裹 21.7--31.6\,kJ），且后一种情况在 18.1\% 的架次上突破电池上限——因此物理差距被记账两次，一次是每包裹能量成本，一次是需要中途重新派遣或更换电池的失败架次。由于悬停停留吸收 58.6\%--68.1\% 的任务能量，垂直起降点的吞吐量更多受交接时间而非巡航速度支配，这使空中露台的自动包裹交换与机队扩张在作为容量杠杆方面直接竞争。对托运人和平台运营方而言，这改变了采购逻辑：能够认证其方案的承运人可以报出更低的每包裹能量成本以及可验证的能量裕度，而按平面距离规划的承运人两者都无法证实。
+若纯粹视为物流性能，相同结果界定的是配送企业而非飞行器的运行包络。每 $360\,\mathrm{kJ}$ 机队能量，认证三维方案可运载 20.1--22.8 个包裹（约每个妥投包裹 15.8--17.9\,kJ），而当同一机队按平面规划顺序飞行时仅运载 13.8--19.9 个包裹（每包裹 18.1--26.1\,kJ），且后一种情况在 11.1\% 的架次上突破电池上限——因此物理差距被记账两次，一次是每包裹能量成本，一次是需要中途重新派遣或更换电池的失败架次。由于悬停停留吸收 63.1\%--72.9\% 的任务能量，垂直起降点的吞吐量更多受交接时间而非巡航速度支配，这使空中露台的自动包裹交换与机队扩张在作为容量杠杆方面直接竞争。对托运人和平台运营方而言，这改变了采购逻辑：能够认证其方案的承运人可以报出更低的每包裹能量成本以及可验证的能量裕度，而按平面距离规划的承运人两者都无法证实。
 
 \subsection{局限与未来研究}\label{subsec:disc_limits}
 
-虽然 Aero-GCS 为三维多无人机路径建立了认证框架，但若干实际边界值得考虑。第一，在线轨迹规划器是一种确定性的有限候选过程（直接、切线可见性绕行、分层活动障碍和密集走廊网格-$A^*$ 候选；主实验采用快速解析可行剖面，精化选项为带 T-2 实现的凸化连续高度 LP）；它诱导的路由问题由分支定价求解并给出认证间隙，但不声称对任意连续三维路径的全局最优性（第~\ref{subsec:guarantee_scope} 节）。路径无关仿射下界为无限制连续问题提供有效但保守的夹逼。用光滑或弯曲三维轨迹扩展规划器类别并建立水平路径类完备性是自然的下一步。密集城市空域存在局部建筑下洗和角涡，而当前模型使用标准 ISA 大气参数；将 CFD 微气候风场与 BEMT 功率方程相耦合是未来研究的重要方向。本研究中的障碍为静态多面体建筑棱柱，而高密度空域包含塔吊和其他飞行器等动态障碍，需要实时几何解冲突协议。最后，当前公式聚焦于具有同构四旋翼的集中式枢纽；将分支定价框架扩展到异构机队和分布式换电站将进一步提升运行灵活性。
+虽然 Aero-GCS 为三维多无人机路径建立了认证框架，但若干实际边界值得考虑。第一，在线轨迹规划器 HLCO 是一种确定性的有限候选过程（提升端点的临界高度层搜索、带缓冲栅格 $A^*$ 与严格可见性拉直，以及精确 PAVA 连续高度剖面和 T-2 实现）；它诱导的路由问题由分支定价求解并给出认证间隙，但不声称对任意连续三维路径的全局最优性（第~\ref{subsec:guarantee_scope} 节）。由全局部高度阈值析取与终端垂直分解 LP 构成的 CVB 为无限制连续问题提供有效但保守的夹逼，且为控制运行时间只使用可靠的局部建筑子集。用光滑或弯曲三维轨迹扩展规划器类别并建立水平路径类完备性是自然的下一步。密集城市空域存在局部建筑下洗和角涡，而当前模型使用标准 ISA 大气参数；将 CFD 微气候风场与 BEMT 功率方程相耦合是未来研究的重要方向。本研究中的障碍为静态多面体建筑棱柱，而高密度空域包含塔吊和其他飞行器等动态障碍，需要实时几何解冲突协议。最后，当前公式聚焦于具有同质四旋翼的集中式枢纽；将分支定价框架扩展到异构机队和分布式换电站将进一步提升运行灵活性。我们的计算证据也有明确的适用范围限制：外部基线是通用弧流 MILP，而非经过调优的最先进求解器或强启发式，且仅在 10 和 60 节点上求解；27 次复现使用三个控制随机原始搜索扰动（LNS 扰动）的种子，而定价与认证是确定性的，并非完整统计设计；载荷精确与 21 锚点差异只在 10 客户实例上测量，较大实验采用 $5\,\mathrm{kJ}$ 回放容差；通用权重自适应分支包络经过区间认证，而主导求解器下界通道使用的冻结 20 平面目录在稠密网格上验证并在 $W=20\,\mathrm{N}$ 处通过区间认证（由单调性对 $W\ge20$ 有效）；非回馈相边界功仅逐边界定界（$0.27$ 与 $0.40\,\mathrm{kJ}$），未在所有大规模实例上重新优化；通用连续路径下界仍然保守（10 客户实例上相对于受限载荷精确规划器成本最优值的机队层间隙为 5.2\%--6.0\%，路径层间隙为 2.2\%--3.4\%，后者是无限制连续最优值的上界），并与规划器成本间隙分开报告。
 
-由于本框架是确定性的，将认证界扩展到风场和需求不确定性下的运行——例如分布鲁棒弧段能量或基于场景的定价——是迈向完全鲁棒、不确定性感知低空运行的自然下一步。
+由于本文模型、预言机和证书是确定性的，将认证界扩展到风场和需求不确定性下的运行——例如分布鲁棒弧段能量或基于场景的定价——是迈向完全鲁棒、不确定性感知低空运行的自然下一步。
 
 %% ============================================================
 %% Section 7: Conclusion
 %% ============================================================
 \section{结论}\label{sec:conclusion}
 
-本文提出了 \textsc{Aero-GCS}，一个面向复杂三维城市空域中多无人机机队最小能耗末端配送的框架。它将叶素动量功率模型和变分能量最优巡航剖面与在线可见性/高度层轨迹规划器相结合，并将由此得到的载荷相关弧段成本嵌入认证分支定价算法。由于同一在线预言机提供列成本、当前解评估和每条路径的电池检查，物理模型、定价递推和认证界都指向同一轨迹模型。
+本文提出了 \textsc{Aero-GCS}，一个面向复杂三维城市空域中多无人机机队最小能耗末端配送的框架。它将叶素动量功率模型和变分能量最优巡航剖面与高度分层连续高度预言机（HLCO）及连续路径有效下界（CVB）相结合，并将由此得到的载荷相关弧段成本嵌入认证分支定价算法。由于同一在线预言机提供列成本、当前解评估和每条路径的电池检查，物理模型、定价递推和认证界都指向同一规划器成本模型；九单元间隙认证其 21 锚点表示，而通用连续路径夹逼单独报告且仍然保守（10 客户实例上机队层间隙 5.2\%--6.0\%）。
 
 本研究支持三项结论。
 \begin{enumerate}[(1)]
-    \item \emph{平面抽象错误定价任务能量并低估电池风险。} 在九个超大城市实例上，匹配释放前悬停核算下二维平面距离将任务能量低估 1.53--2.17$\times$；由于悬停在两侧记账相同，差距完全在飞行通道（3.89--6.54$\times$；第~\ref{subsubsec:2d_fallacy} 节）。当二维规划路径在三维物理下回放时，18.1\% 的架次超过 360\,kJ 电池上限，最差架次需要容量的 1.99$\times$。Aero-GCS 使每条路径保持在上限内，并将执行能量降低 21.0\%--37.7\%。
-    \item \emph{载荷和高度主导能量预算。} 弧段能量从空载到满载上升 1.69--1.73$\times$，介于平飞 BEMT 值（1.58）与悬停诱导上限（1.84）之间；100\,m 垂直偏移使平均弧段能量提高 2.75--2.90$\times$。在任务层面，悬停占能量的 58.6\%--68.1\%，避障占飞行能量的 80.8\%--96.2\%。这些份额取决于假设的停留时间和共享 BEMT 模型，因此描述的是标定设定而非普适常数。
-    \item \emph{解耦后处理在不退化搜索的情况下收紧证书。} 细网格再定价和单调 LNS 在每个基准实例上收紧认证间隙。在三种子实验中，平均间隙从 7.78\%（基础）降至 6.28\%（完整），降低 1.51 个百分点，最差完整分支间隙为 12.08\%，且任何运行均无退化。
+    \item \emph{平面抽象错误定价任务能量并低估电池风险。} 在九个超大城市实例上，匹配释放前悬停核算下二维平面距离将任务能量低估 1.28--1.82$\times$；由于悬停在两侧记账相同，差距完全在飞行通道（2.41--5.41$\times$；第~\ref{subsubsec:2d_fallacy} 节）。当二维规划路径在三维物理下回放时，11.1\% 的架次超过 360\,kJ 电池上限，最差架次需要容量的 1.95$\times$。Aero-GCS 使每条路径保持在上限内，并将执行能量降低 12.5\%--32.3\%。
+    \item \emph{载荷和高度主导能量预算。} 弧段能量从空载到满载上升 1.69--1.74$\times$，介于平飞 BEMT 值（1.58）与悬停诱导上限（1.84）之间；100\,m 垂直偏移使平均弧段能量提高 2.75--2.90$\times$。在任务层面，悬停占能量的 63.1\%--72.9\%，避障占飞行能量的 77.0\%--92.7\%。这些份额取决于假设的停留时间和共享 BEMT 模型，因此描述的是标定设定而非普适常数。
+    \item \emph{解耦后处理在不退化搜索的情况下收紧证书。} 细网格再定价和单调 LNS 在每个基准实例上收紧认证间隙。在三种子实验的 27 次单元--种子运行中，平均间隙从 6.36\%（基础）降至 5.16\%（完整），降低 1.20 个百分点，各随机种子完整分支均值为 4.57\%、5.44\%、5.48\%，完整分支最差间隙为 9.75\%，且任何运行均无退化。
 \end{enumerate}
 
-这些发现转化为具体的政策与运营建议，详见第~\ref{sec:discussion} 节：对监管者而言是多层级倾斜过境走廊与聚集的垂直到达漏斗；对运营方而言是载荷--高度排序调度及路径特定电池储备；对认证下界而言，它是检验商业调度算法是否满足安全能量包络的客观工具。每 $360\,\mathrm{kJ}$ 机队能量，认证三维方案运载 $18.3$--$21.1$ 个包裹，而二维执行能量下为 $11.4$--$16.6$ 个。
+这些发现转化为具体的政策与运营建议，详见第~\ref{sec:discussion} 节：对监管者而言是多层级倾斜过境走廊与聚集的垂直到达漏斗；对运营方而言是载荷--高度排序调度及路径特定电池储备；对认证下界而言，它是检验商业调度算法是否满足安全能量包络的客观工具。每 $360\,\mathrm{kJ}$ 机队能量，认证三维方案运载 $20.1$--$22.8$ 个包裹，而二维执行能量下为 $13.8$--$19.9$ 个。
 
-若干局限限定了这些发现。悬停份额取决于假设的服务停留（$\tau_i \in [35,45]\,\mathrm{s}$）：$20\,\mathrm{s}$ 停留将其降至 $41\%$--$47\%$，$90\,\mathrm{s}$ 停留将其提高至 $76\%$--$80\%$，因此绝对悬停份额是情景设定而非普适常数。载荷缩放窄带（$1.69$--$1.73\times$）是共享 BEMT 旋翼模型的属性，而非独立的跨城市证据。形态条件下的综合基于三个城市；它识别城市形态与规划机制之间的相关性，而因果归因需要反事实城市构造，例如拉平客户高度剖面或移除建筑。
+若干局限限定了这些发现。悬停份额取决于假设的服务停留（$\tau_i \in [35,45]\,\mathrm{s}$）：$20\,\mathrm{s}$ 停留将其降至 $41\%$--$47\%$，$90\,\mathrm{s}$ 停留将其提高至 $76\%$--$80\%$，因此绝对悬停份额是情景设定而非普适常数。载荷缩放窄带（$1.69$--$1.74\times$）是共享 BEMT 旋翼模型的属性，而非独立的跨城市证据。形态条件下的综合基于三个城市；它识别城市形态与规划机制之间的相关性，而因果归因需要反事实城市构造，例如拉平客户高度剖面或移除建筑。
 
 未来工作包括将 CFD 风场耦合进轨迹优化器、将框架扩展到异构机队和换电，以及将移动障碍与动态 4D 解冲突集成到标签设定引擎中。
 
 \section*{数据可用性}\label{sec:data_availability}
 
-补充文件 S1（九个基准实例）、S2（每条路径的认证调度解）、S3（所有九个认证方案的交互式三维可视化）和 S4（英文讲解配字幕的演示视频）见补充材料仓库 \url{https://github.com/wenye9556/aero-gcs-supplementary}。扩展符号、完整气动标定表、各阶段求解时间和紧致弧流 MILP 基准见在线补充材料 S5。建筑轮廓源自 OpenStreetMap（© OpenStreetMap 贡献者，ODbL）。在线可见性/高度层轨迹规划器、双通道预言机、分支定价实现、几何修复审计、验证脚本、九个基准实例以及主要表格的一键复现脚本公开发布于 \url{https://github.com/wenye9556/Aero-GCS}。
+补充文件 S1（九个基准实例）、S2（每条路径的认证调度解）、S3（所有九个认证方案的交互式三维可视化）和 S4（英文讲解配字幕的演示视频）见补充材料仓库 \url{https://github.com/wenye9556/aero-gcs-supplementary}。扩展符号、完整气动标定表、各阶段求解时间和紧致弧流 MILP 基准见补充材料。建筑轮廓源自 OpenStreetMap（© OpenStreetMap 贡献者，ODbL）。高度分层连续高度轨迹预言机（HLCO）、连续路径有效下界（CVB）、双通道预言机、分支定价实现、几何修复审计、验证脚本、九个基准实例以及主要表格的一键复现脚本公开发布于 \url{https://github.com/wenye9556/Aero-GCS}。
 
 \section*{利益冲突声明}
 作者声明，他们没有已知的竞争性经济利益或个人关系，可能影响本文所报告的工作。

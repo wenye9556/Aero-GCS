@@ -399,3 +399,62 @@ def test_end_to_end_sri_exact_bracket_and_postcert():
                                cert_grid=126, window_s=120.0, max_calls=2)
     assert lb_post / 1e3 <= opt / 1e3 + 1e-2
     assert lb_post / 1e3 <= r["ub_kJ"] + 1e-6
+
+
+def test_universal_bound_mitre_corner_is_safe():
+    """A Euclidean-clear straight segment in a mitre corner must not be over-cut."""
+    oracle = G.M.TangentOracle3D([
+        {"id": "b1",
+         "polygon": [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]],
+         "z_max": 30.0}
+    ], h_safe=5.0, safety_margin_2d=1.0)
+    W = float(G.P.ENV_CONSTANTS["W_min"])
+    for p1, p2 in [((11.71, 9.71, 10.0), (9.71, 11.71, 10.0)),
+                   ((10.91, 10.51, 10.0), (10.51, 10.91, 10.0))]:
+        lb = oracle.obstacle_branch_lb(p1, p2, W)
+        d = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+        e_straight = float(G.M.evaluate_gong_power(15.0, 0.0, W)) * d / 15.0
+        assert lb <= e_straight + 1e-3, (lb, e_straight)
+
+
+def test_universal_bound_forces_overtop_for_endpoint_in_offset():
+    oracle = G.M.TangentOracle3D([
+        {"id": "b1",
+         "polygon": [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]],
+         "z_max": 30.0}
+    ], h_safe=5.0, safety_margin_2d=1.0)
+    p1, p2, W = (10.5, 5.0, 10.0), (50.0, 5.0, 10.0), 20.0
+    dxy = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+    base = G.M.universal_arc_lb_base(dxy, 0.0, W)
+    cut = oracle.obstacle_branch_lb(p1, p2, W)
+    over = G.M._branch_lp_certified(dxy, 0.0, W, 25.0, 25.0)
+    assert cut > base + 1000.0
+    assert abs(cut - over) <= 1e-3
+    # feasible vertical climb / cruise / vertical descent at fixed endpoints
+    e_feas = (float(G.M.evaluate_gong_power(0.0, 6.0, W)) / 6.0 * 25.0
+              + float(G.M.evaluate_gong_power(15.0, 0.0, W)) / 15.0 * dxy
+              + float(G.M.evaluate_gong_power(0.0, -3.0, W)) / 3.0 * 25.0)
+    assert cut <= e_feas + 1e-3
+
+
+def test_certified_branch_planes_pointwise_valid():
+    W = 22.5
+    planes = G.M._BRANCH_ENVELOPE.get_branch_planes(W)
+    rng = np.random.default_rng(12345)
+    for br, vzs in ((G.M.BRANCH_MINUS, rng.uniform(-3.0, -0.5, 300)),
+                    (G.M.BRANCH_ZERO, np.zeros(300)),
+                    (G.M.BRANCH_PLUS, rng.uniform(0.5, 6.0, 300))):
+        vhs = rng.uniform(0.0, 15.0, 300)
+        p = G.M.gong_power_vec(vhs, vzs, W)
+        for a, c, b in planes[br]:
+            margin = p - (a * vhs + c * vzs + b)
+            assert float(np.min(margin)) >= -1e-9, (br, a, c, b, float(np.min(margin)))
+
+
+def test_frozen_tight_support_plane_interval_certified():
+    # (a,c,beta)=(4,50,152.43) is the tightest frozen 20-plane support;
+    # interval B&B at W=20 must reproduce a lower bound at least beta.
+    a, c, beta = 4.0, 50.0, 152.43
+    vals = [G.M._certified_beta(20.0, a, c, br, tol=1e-4)
+            for br in (G.M.BRANCH_MINUS, G.M.BRANCH_ZERO, G.M.BRANCH_PLUS)]
+    assert min(vals) >= beta - 1e-9, (vals, beta)

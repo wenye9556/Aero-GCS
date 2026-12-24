@@ -19,6 +19,7 @@ REQUIRED_LOGS = [
     "universal_lb_validation.json",
     "cut_generation_validation.json",
     "obstacle_cut_ablation.json",
+    "continuous_oracle_validation.json",
     "innovation_model_ablation.json",
     "p4_energy_decomposition.json",
     "p5_lambda2_channels.json",
@@ -66,7 +67,7 @@ def main():
         if not cand.exists():
             problems.append(f"missing figure: {f}")
     # 5) PDFs present
-    for pdf in ("manuscript.pdf", "supplement_S5.pdf", "cover_letter.pdf", "highlights.pdf"):
+    for pdf in ("manuscript.pdf", "supplementary_material.pdf", "cover_letter.pdf", "highlights.pdf"):
         if not (ROOT / "paper" / pdf).exists():
             problems.append(f"missing compiled PDF: {pdf}")
     # 6) no geometry-repair leftovers: no customer in a solid prism

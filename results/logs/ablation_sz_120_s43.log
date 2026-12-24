@@ -1,6 +1,0 @@
-LEG sz_120  seed=43 M1: LB=1956.20 UB=2064.74 gap=5.26%
-LEG sz_120  seed=43 M2: LB=1956.20 UB=2064.74 gap=5.26%
-LEG sz_120  seed=43 M3: LB=1956.20 UB=2046.32 gap=4.40%
-LEG sz_120  seed=43 M4: LB=1956.20 UB=2046.32 gap=4.40%
-LEG sz_120  seed=43 times: base=2002s cert_post=56s kernel=1003s sites=31 cert_gain=0.00 kJ kernel_gain=18.43 kJ
-saved -> D:\project_2_uav_continuous_height\results\logs\ablation4_post_sz_120_s43.json

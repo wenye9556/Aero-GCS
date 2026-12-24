@@ -259,14 +259,18 @@ def _fast_realized_profile(path_xy: Sequence[Sequence[float]],
                     float(M.compute_bemt_power(vh_d, -vz_d, W)) * (dn_tot / vz_d)))
             candidates.append((e_c, segs_b, 0.0))
 
-    # Validate candidates pointwise against the clearance profile.
+    # Validate candidates pointwise against the clearance profile.  Both the
+    # analytic profile and the clearance profile are piecewise linear, so the
+    # difference is checked on the union of all breakpoints plus dense samples.
     def _margin_of(segs_c: List[HP.RealizedSegment]) -> float:
         hs = [s for s in segs_c if s.kind == "horizontal"]
         if clearance is None or not hs:
             return 0.0
         s_pts = [0.0, float(L)]
         for s in hs:
+            s_pts.extend((float(s.s0), float(s.s1)))
             s_pts.extend(np.linspace(s.s0, s.s1, 6).tolist())
+        s_pts.extend(float(v) for v in clearance.breakpoints)
         s_arr = np.asarray(sorted(set(s_pts)), dtype=float)
         s_nodes = [hs[0].s0] + [s.s1 for s in hs]
         z_nodes = [hs[0].z0] + [s.z1 for s in hs]
@@ -301,13 +305,21 @@ def _fast_realized_profile(path_xy: Sequence[Sequence[float]],
 
 
 def validate_polyline_3d_solid(polyline: Sequence[Sequence[float]],
-                               oracle: Any, tol: float = 1e-5) -> Tuple[bool, float]:
+                               oracle: Any, tol: float = 1e-5,
+                               horizontal_certified: bool = False
+                               ) -> Tuple[bool, float]:
     """Check that a 3D polyline never enters a solid LOD1 building prism.
 
     Returns ``(valid, worst_clearance_m)`` where ``worst_clearance_m`` is the
     minimum signed margin (negative when a segment penetrates a prism).  This
     complements the horizontal clearance-profile check by covering vertical
     endpoint maneuvers and any oblique/diagonal segment.
+
+    If ``horizontal_certified`` is true, horizontal segments are skipped:
+    the exact clearance profile ``z(s) >= h_pi(s)`` already certifies them,
+    because every raw footprint is contained in its ``d_safe``-inflated
+    footprint and ``h_pi`` enforces that building's roof clearance.  Vertical
+    terminal segments are always checked against the raw prisms.
     """
     pts = [tuple(float(v) for v in p) for p in polyline]
     if len(pts) < 2 or not getattr(oracle, "b", None):
@@ -338,6 +350,8 @@ def validate_polyline_3d_solid(polyline: Sequence[Sequence[float]],
                         # inside footprint below roof: check actual overlap
                         if min(z0, z1) < h - tol:
                             return False, margin
+            continue
+        if horizontal_certified and abs(dz) <= 1e-9:
             continue
         seg = LineString([(x0, y0), (x1, y1)])
         cand = tree.query(seg) if tree is not None else range(len(oracle.b))
@@ -379,12 +393,22 @@ class VisibilityHeightPlanner:
         ``"fast"`` uses the analytic feasible three-phase/elevator profile;
         ``"lp"`` solves the continuous-height convexified LP and realizes the
         T-2 two-slope feasible profile.
+    candidate_mode : {"legacy", "height_layers"}
+        ``"legacy"`` keeps the original tangent/grid candidate set.
+        ``"height_layers"`` uses the rasterized critical-height layer search
+        in :mod:`aero_gcs.layered_paths` (endpoint-covering footprints are
+        lifted, every critical roof-clearance height is searched, and the
+        best candidates are refined by the continuous-height LP).
     """
 
     def __init__(self, oracle: Any, n_segments: int = 80,
                  max_layers: int = 2, entry_window_pad: float = 80.0,
                  use_layered: bool = True, profile_mode: str = "lp",
-                 max_visibility_buildings: int = 15):
+                 max_visibility_buildings: int = 15,
+                 candidate_mode: str = "legacy",
+                 layer_pad: float = 80.0, layer_res_max: float = 10.0,
+                 layer_max_layers: Optional[int] = None,
+                 lp_top_k: int = 0, validate_solid: bool = True):
         self.oracle = oracle
         self.n_segments = int(n_segments)
         self.max_layers = int(max_layers)
@@ -393,8 +417,17 @@ class VisibilityHeightPlanner:
         self.max_visibility_buildings = int(max_visibility_buildings)
         if profile_mode not in ("fast", "lp"):
             raise ValueError(f"unknown profile_mode={profile_mode!r}")
+        if candidate_mode not in ("legacy", "height_layers"):
+            raise ValueError(f"unknown candidate_mode={candidate_mode!r}")
         self.profile_mode = str(profile_mode)
+        self.candidate_mode = str(candidate_mode)
+        self.layer_pad = float(layer_pad)
+        self.layer_res_max = float(layer_res_max)
+        self.layer_max_layers = layer_max_layers
+        self.lp_top_k = max(0, int(lp_top_k))  # 0/None: evaluate every candidate
+        self.validate_solid = bool(validate_solid)
         self._path_cache: Dict[Tuple, List[Tuple[str, Tuple[Tuple[float, float], ...]]]] = {}
+        self._layer_path_cache: Dict[Tuple, List[Dict[str, Any]]] = {}
         self._clear_cache: Dict[Tuple, HP.ClearanceProfile] = {}
         self._env_cache: Dict[float, HP.PsiEnvelope] = {}
         self._poly_edge_cache: Dict[int, Tuple[np.ndarray, np.ndarray]] = {}
@@ -463,6 +496,23 @@ class VisibilityHeightPlanner:
             env = HP.get_psi_envelope(float(W))
             self._env_cache[key] = env
         return env
+
+    def _lp_profile(self, L: float, z0: float, z1: float,
+                    clearance: HP.ClearanceProfile, W: float,
+                    n_segments: int, env: Optional[HP.PsiEnvelope]):
+        """Exact continuous-height profile via PAVA with full-LP fallback."""
+        try:
+            from .fast_height import fast_height_profile
+            prof = fast_height_profile(
+                L, z0, z1, clearance, W, envelope=env,
+                n_segments=n_segments)
+            if prof.is_feasible(tol=1e-5):
+                return prof
+        except Exception:
+            pass
+        return HP.continuous_height_energy(
+            L, z0, z1, clearance, W,
+            n_segments=n_segments, envelope=env)
 
     # ------------------------------------------------------------------
     def _local_buildings(self, x1: float, y1: float, x2: float, y2: float
@@ -854,6 +904,43 @@ class VisibilityHeightPlanner:
         return paths
 
     # ------------------------------------------------------------------
+    def _layered_candidates(self, p1: Sequence[float], p2: Sequence[float],
+                            cache_key: Optional[Tuple] = None
+                            ) -> List[Dict[str, Any]]:
+        """Cached height-layer candidate metadata for the new planner mode."""
+        key = cache_key if cache_key is not None else (
+            round(float(p1[0]), 3), round(float(p1[1]), 3),
+            round(float(p2[0]), 3), round(float(p2[1]), 3))
+        hit = self._layer_path_cache.get(key)
+        if hit is not None:
+            return hit
+        from .layered_paths import layered_path_candidates
+        raw = layered_path_candidates(
+            self.oracle, (float(p1[0]), float(p1[1])),
+            (float(p2[0]), float(p2[1])),
+            pad=self.layer_pad, res_max=self.layer_res_max,
+            max_layers=self.layer_max_layers)
+        out: List[Dict[str, Any]] = []
+        for cand in raw:
+            cap = cand.get("cap")
+            if cap is None:
+                name = "direct"
+                branch = "direct"
+            elif float(cap) <= 0.0:
+                name = "layer_bypass"
+                branch = "bypass"
+            else:
+                name = f"layer_cap_{float(cap):g}"
+                branch = "bypass"
+            out.append({"name": name,
+                        "path": tuple((float(x), float(y))
+                                      for x, y in cand["path"]),
+                        "cap": cap, "branch_hint": branch,
+                        "active": tuple(cand.get("active", ()))})
+        self._layer_path_cache[key] = out
+        return out
+
+    # ------------------------------------------------------------------
     def plan(self, p1: Sequence[float], p2: Sequence[float],
              payload_kg: float, *,
              cache_key: Optional[Tuple] = None,
@@ -882,77 +969,158 @@ class VisibilityHeightPlanner:
 
         nseg = self.n_segments if n_segments is None else int(n_segments)
         env = self._envelope(W) if self.profile_mode == "lp" else None
-        # Temporarily respect per-call layered flag via candidate filtering.
-        paths = self._candidate_paths(p1, p2, cache_key=cache_key)
-        if use_layered is False:
-            paths = [(nm, pa) for nm, pa in paths
-                     if not nm.startswith("layered_")]
-        best: Optional[TrajectoryResult] = None
         failures: List[str] = []
-        for name, path in paths:
-            self._stats["candidate_paths"] += 1
-            try:
-                L = _polyline_length(path)
-                ckey = (cache_key if cache_key is not None else
-                        (round(float(p1[0]), 2), round(float(p1[1]), 2),
-                         round(float(p2[0]), 2), round(float(p2[1]), 2)),
-                        name, len(path), round(L, 6))
-                clearance = self._clear_cache.get(ckey)
-                if clearance is None:
-                    clearance = HP.clearance_from_oracle_path(self.oracle, path)
-                    self._clear_cache[ckey] = clearance
-                if self.profile_mode == "lp":
-                    self._stats["lp_solves"] += 1
-                    prof = HP.continuous_height_energy(
-                        L, float(p1[2]), float(p2[2]), clearance, W,
-                        n_segments=nseg, envelope=env)
-                    realized = HP.realize_height_profile(
-                        prof, clearance=clearance, clearance_tol=1e-5)
-                else:
-                    realized = _fast_realized_profile(
+        pending: List[Dict[str, Any]] = []
+
+        def _finish(name: str, path: Sequence[Sequence[float]],
+                    cap: Optional[float], clearance: HP.ClearanceProfile,
+                    realized: HP.RealizedHeightProfile) -> None:
+            if not realized.feasible:
+                failures.append(f"{name}:clearance_margin={realized.margin:.3g}")
+                return
+            ub = float(realized.energy)
+            margin = float(realized.margin)
+            if ub < lb - 1e-3 * max(1.0, ub):
+                # Numerical safety canary: a feasible trajectory cannot be
+                # below the certified affine lower bound.
+                failures.append(f"{name}:lb_canary lb={lb:.3f} ub={ub:.3f}")
+                return
+            raw_branch = name
+            if name == "direct":
+                has_windows = any(max(ha, hb) > 1e-9
+                                  for _a, _b, ha, hb in clearance.segments)
+                branch_label = "overtop" if has_windows else "direct"
+            elif name == "bypass" or name == "bypass_grid" \
+                    or name.startswith("layered_") or name.startswith("layer_"):
+                # All horizontal detour classes belong to the bypass
+                # geometry channel; preserve the raw candidate name.
+                branch_label = "bypass"
+            else:
+                branch_label = name
+            pending.append({"name": name, "path": path, "cap": cap,
+                            "realized": realized, "ub": ub,
+                            "margin": margin, "raw_branch": raw_branch,
+                            "branch_label": branch_label})
+
+        def _clearance(path: Sequence[Sequence[float]], name: str
+                       ) -> Tuple[float, HP.ClearanceProfile]:
+            Lloc = _polyline_length(path)
+            # Exact path coordinates in the key avoid any cache collision
+            # between candidates with the same name/length.
+            ckey = (tuple((float(x), float(y)) for x, y in path), name)
+            clearance = self._clear_cache.get(ckey)
+            if clearance is None:
+                clearance = HP.clearance_from_oracle_path(self.oracle, path)
+                self._clear_cache[ckey] = clearance
+            return Lloc, clearance
+
+        if self.candidate_mode == "height_layers":
+            cands = self._layered_candidates(p1, p2, cache_key=cache_key)
+            if use_layered is False:
+                cands = [c for c in cands if c["name"] == "direct"]
+            records: List[Dict[str, Any]] = []
+            for cmeta in cands:
+                self._stats["candidate_paths"] += 1
+                name = cmeta["name"]
+                path = cmeta["path"]
+                cap = cmeta.get("cap")
+                try:
+                    Lloc, clearance = _clearance(path, name)
+                    rfast = _fast_realized_profile(
                         path, clearance, float(p1[2]), float(p2[2]), W)
-                if not realized.feasible:
-                    failures.append(f"{name}:clearance_margin={realized.margin:.3g}")
+                    records.append({"name": name, "path": path, "cap": cap,
+                                    "L": Lloc, "clearance": clearance,
+                                    "fast": rfast,
+                                    "fast_ok": bool(rfast.feasible)})
+                    _finish(name, path, cap, clearance, rfast)
+                except Exception as exc:
+                    self._stats["lp_failures"] += 1
+                    failures.append(f"{name}:{type(exc).__name__}:{exc}")
+            if self.profile_mode == "lp":
+                ranked = sorted(
+                    records,
+                    key=lambda r: (0 if r["fast_ok"] else 1,
+                                   float(r["fast"].energy) if r["fast_ok"]
+                                   else math.inf))
+                sel_records = (ranked if self.lp_top_k <= 0
+                               else ranked[:self.lp_top_k])
+                for rec in sel_records:
+                    name = rec["name"]
+                    try:
+                        self._stats["lp_solves"] += 1
+                        prof = self._lp_profile(
+                            rec["L"], float(p1[2]), float(p2[2]),
+                            rec["clearance"], W, nseg, env)
+                        realized = HP.realize_height_profile(
+                            prof, clearance=rec["clearance"],
+                            clearance_tol=1e-5)
+                        _finish(name, rec["path"], rec["cap"],
+                                rec["clearance"], realized)
+                    except Exception as exc:
+                        self._stats["lp_failures"] += 1
+                        failures.append(f"{name}:lp:{type(exc).__name__}:{exc}")
+        else:
+            # Temporarily respect per-call layered flag via candidate filtering.
+            paths = self._candidate_paths(p1, p2, cache_key=cache_key)
+            if use_layered is False:
+                paths = [(nm, pa) for nm, pa in paths
+                         if not nm.startswith("layered_")]
+            for name, path in paths:
+                self._stats["candidate_paths"] += 1
+                try:
+                    Lloc, clearance = _clearance(path, name)
+                    if self.profile_mode == "lp":
+                        self._stats["lp_solves"] += 1
+                        prof = self._lp_profile(
+                            Lloc, float(p1[2]), float(p2[2]), clearance, W,
+                            nseg, env)
+                        realized = HP.realize_height_profile(
+                            prof, clearance=clearance, clearance_tol=1e-5)
+                    else:
+                        realized = _fast_realized_profile(
+                            path, clearance, float(p1[2]), float(p2[2]), W)
+                    _finish(name, path, None, clearance, realized)
+                except Exception as exc:
+                    self._stats["lp_failures"] += 1
+                    failures.append(f"{name}:{type(exc).__name__}:{exc}")
                     continue
-                ub = float(realized.energy)
-                margin = float(realized.margin)
-                if ub < lb - 1e-3 * max(1.0, ub):
-                    # Numerical safety canary: a feasible trajectory cannot be
-                    # below the certified affine lower bound.
-                    failures.append(f"{name}:lb_canary lb={lb:.3f} ub={ub:.3f}")
+        best: Optional[TrajectoryResult] = None
+        # Exact solid-prism validation is performed in ascending energy order
+        # and stops at the first valid candidate.  Geometry/profile feasibility
+        # has already been checked for every candidate above; the model's
+        # inflated-footprint clearance implies solid clearance on horizontal
+        # transit, so this deferred check is a safety net rather than a filter
+        # that changes the returned optimum.
+        for item in sorted(pending, key=lambda d: d["ub"]):
+            path = item["path"]
+            realized = item["realized"]
+            polyline = _build_polyline_3d(path, realized)
+            if self.validate_solid:
+                solid_ok, solid_margin = validate_polyline_3d_solid(
+                    polyline, self.oracle, horizontal_certified=True)
+                if not solid_ok:
+                    failures.append(
+                        f"{item['name']}:solid_margin={solid_margin:.3g}")
                     continue
-                raw_branch = name
-                if name == "direct":
-                    has_windows = any(max(ha, hb) > 1e-9
-                                      for _a, _b, ha, hb in clearance.segments)
-                    branch_label = "overtop" if has_windows else "direct"
-                elif name == "bypass" or name == "bypass_grid" \
-                        or name.startswith("layered_"):
-                    # All horizontal detour classes belong to the bypass
-                    # geometry channel; preserve the raw candidate name.
-                    branch_label = "bypass"
-                else:
-                    branch_label = name
-                cand = TrajectoryResult(
-                    branch=branch_label, cost_ub=ub, cost_lb=lb,
-                    path_xy=tuple(path), profile=realized,
-                    polyline_3d=_build_polyline_3d(path, realized),
-                    clearance_margin=margin, feasible=True,
-                    stats={"raw_branch": raw_branch,
-                           "L_horizontal": float(L),
-                           "profile_mode": self.profile_mode,
-                           "n_lp_segments": int(realized.metadata.get(
-                               "n_lp_segments", 0)),
-                           "n_realized_segments": len(realized.segments),
-                           "lp_energy": (float(realized.lp_energy)
-                                         if math.isfinite(realized.lp_energy)
-                                         else None)})
-                if best is None or cand.cost_ub < best.cost_ub:
-                    best = cand
-            except Exception as exc:
-                self._stats["lp_failures"] += 1
-                failures.append(f"{name}:{type(exc).__name__}:{exc}")
-                continue
+            best = TrajectoryResult(
+                branch=item["branch_label"], cost_ub=item["ub"], cost_lb=lb,
+                path_xy=tuple((float(x), float(y)) for x, y in path),
+                profile=realized,
+                polyline_3d=polyline,
+                clearance_margin=item["margin"], feasible=True,
+                stats={"raw_branch": item["raw_branch"],
+                       "L_horizontal": float(_polyline_length(path)),
+                       "profile_mode": self.profile_mode,
+                       "candidate_mode": self.candidate_mode,
+                       "layer_cap": (None if item["cap"] is None
+                                     else float(item["cap"])),
+                       "n_lp_segments": int(realized.metadata.get(
+                           "n_lp_segments", 0)),
+                       "n_realized_segments": len(realized.segments),
+                       "lp_energy": (float(realized.lp_energy)
+                                     if math.isfinite(realized.lp_energy)
+                                     else None)})
+            break
         if best is None:
             # Fallback to the legacy branch evaluator so the oracle remains
             # total; mark the result infeasible and retain explicit metadata.

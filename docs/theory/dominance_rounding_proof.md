@@ -26,7 +26,7 @@
   fixed-grid baseline uses piecewise-linear interpolation (`ArcCosts.cost`);
   the dual-channel lazy oracle (`OracleArcCosts`) uses floor-anchor evaluation
   on the lower-bound channel and exact trajectory-oracle queries on the
-  upper-bound channel.  The lazy-tightening lemma (Online Supplement Lemma 4)
+  upper-bound channel.  The lazy-tightening lemma (Supplementary Material Lemma 4)
   shows that floor-anchor updates preserve admissibility and therefore the
   validity of the Farley/DP bounds.
 - **Monotonicity invariant (M).** For every $(i,j)\in\mathcal{A}$,

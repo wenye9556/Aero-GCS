@@ -3,8 +3,9 @@
 """Obstacle-cut lower-bound ablation at arc level and 10-node route level.
 
 Arc-level: uses the deterministic 108 arc/load sample from
-``results/logs/planner_ablation.json`` and compares the obstacle-blind affine
-lower bound against the obstacle-disjunctive branch-cut lower bound.  Every
+``results/logs/planner_ablation.json`` and compares the W-adaptive
+interval-certified obstacle-blind affine lower bound against the
+obstacle-disjunctive plus height-threshold branch-cut lower bound.  Every
 returned cut bound is checked to be no greater than the lowest planner flight
 energy observed on the same query (a feasible trajectory upper bound).
 
@@ -66,10 +67,11 @@ def main():
                     float(ENV_CONSTANTS["g"]))
             d_xy = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
             dz = p2[2] - p1[2]
-            base = float(M._planes_arc_lb(d_xy, dz, W))
+            base = float(M.universal_arc_lb_base(d_xy, dz, W))
             cut = float(orc.obstacle_branch_lb(p1, p2, W))
-            blocked, blockers = orc.check_los_obstruction(p1, p2)
-            hmax = max((float(b["h"]) for b in blockers), default=0.0)
+            ublk = orc._universal_blockers(p1, p2)
+            blocked = len(ublk) > 0
+            hmax = max((float(orc.b[k]["h"]) for k in ublk), default=0.0)
             ok = bool(cut <= meta["min_energy_J"] + 1e-3 and
                       cut >= base - 1e-6 and math.isfinite(cut))
             if ok:
@@ -80,7 +82,7 @@ def main():
             all_pcts.append(pct)
             rows.append({
                 "i": i, "j": j, "q_kg": qkg,
-                "blocked": bool(blocked), "n_blockers": len(blockers),
+                "blocked": bool(blocked), "n_blockers": len(ublk),
                 "max_blocker_roof_m": round(hmax, 2),
                 "affine_lb_J": round(base, 3),
                 "obstacle_cut_lb_J": round(cut, 3),

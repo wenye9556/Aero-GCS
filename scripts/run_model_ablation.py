@@ -7,14 +7,15 @@ seed and budget:
 
   P0_planar              : 2D planar costs with matched pre-release hover
   P1_legacy_3d_branches  : 3D three-branch (direct / overtop / bypass) costs
-  P2_visibility_height   : online visibility/height-layer planner (fast L1)
+  P2_visibility_height   : critical-height layered continuous-height oracle
+                           (all candidates, exact PAVA/LP profile, 60 segments)
 
 The final canonical table reports P0 and P2 on all three 60-node cities and
 includes P1 route-level results for SG60/SZ60 as auxiliary evidence; the
 108-query arc ablation in planner_ablation.json covers P1 on all three cities.
 
 Every returned route sequence is replayed through one common online 3D
-visibility-height oracle, so the reported operational energy and battery
+height-layered oracle, so the reported operational energy and battery
 violations are independent of the cost model used to optimize the route.
 
 Usage (single city; writes a partial JSON used for assembly):
@@ -44,10 +45,7 @@ CITY_FILE = E.CITIES
 
 def _common_oracle(cust, data):
     return OnlineArcOracle(
-        cust, buildings_from_data(data), use_optimal_speed=True,
-        planner_mode="visibility_height",
-        planner_kwargs=dict(profile_mode="fast", max_layers=1,
-                            n_segments=40))
+        cust, buildings_from_data(data), use_optimal_speed=True)
 
 
 def _replay(oracle, routes, budget_E=360000.0):
@@ -123,7 +121,8 @@ def build_p0_p2(ab, nodes, oracle):
         encoding="utf-8"))[cell]
     p2_routes = [r["sequence"] for r in ab4["routes_M4"]]
     p2 = {
-        "model": "online visibility/height-layer planner (fast, L1)",
+        "model": "height-layered continuous-height oracle (all candidates, "
+                 "exact PAVA/LP profile, 60 segments)",
         "model_self_arms": ab4["arms"],
         "times": ab4["times"],
         "routes_M4": p2_routes,
@@ -189,8 +188,8 @@ def main():
                 "auxiliary_arm": "P1_legacy_3d_branches route-level available "
                                  "for SG60/SZ60; arc-level legacy ablation covers "
                                  "all three cities in planner_ablation.json",
-                "replay_oracle": "common online visibility/height-layer planner "
-                                 "(fast L1), independent of arm used to optimize",
+                "replay_oracle": "common online height-layered continuous-height "
+                                 "oracle, independent of arm used to optimize",
             },
             "cells": cells,
         }
@@ -209,8 +208,8 @@ def main():
                 "nodes": a.nodes, "budget_s": a.budget, "seed": 42,
                 "arms": ["P0_planar", "P1_legacy_3d_branches",
                          "P2_visibility_height"],
-                "replay_oracle": "common online visibility/height-layer planner "
-                                 "(fast L1), independent of arm used to optimize",
+                "replay_oracle": "common online height-layered continuous-height "
+                                 "oracle, independent of arm used to optimize",
             },
             "cells": cells,
         }

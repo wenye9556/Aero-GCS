@@ -131,7 +131,7 @@ def main():
             tokens["MATCH_REL_MEAN"] = f"{st.mean(rels):.1f}"
     # replacement
     files = [ROOT / "paper" / x for x in
-             ("manuscript.tex", "supplement_S5.tex", "highlights.tex", "cover_letter.tex")]
+             ("manuscript.tex", "supplementary_material.tex", "highlights.tex", "cover_letter.tex")]
     for f in files:
         if not f.exists():
             continue

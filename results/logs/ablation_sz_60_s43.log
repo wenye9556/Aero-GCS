@@ -1,6 +1,0 @@
-LEG sz_60  seed=43 M1: LB=1032.24 UB=1135.36 gap=9.08%
-LEG sz_60  seed=43 M2: LB=1073.78 UB=1135.36 gap=5.42%
-LEG sz_60  seed=43 M3: LB=1032.24 UB=1135.36 gap=9.08%
-LEG sz_60  seed=43 M4: LB=1073.78 UB=1135.36 gap=5.42%
-LEG sz_60  seed=43 times: base=502s cert_post=109s kernel=250s sites=74 cert_gain=41.54 kJ kernel_gain=0.00 kJ
-saved -> D:\project_2_uav_continuous_height\results\logs\ablation4_post_sz_60_s43.json

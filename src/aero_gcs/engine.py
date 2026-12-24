@@ -284,7 +284,7 @@ def _demands_from(customers: List[dict]) -> np.ndarray:
 def build_physical_tensor(city_key: str, use_optimal_speed: bool,
                           gis_dir: str = GIS_DIR, n_nodes: int = 60,
                           processes=None,
-                          planner_mode: str = "visibility_height",
+                          planner_mode: str = "height_layers",
                           planner_kwargs: Optional[dict] = None) -> np.ndarray:
     """Build an in-memory (N,N,21) arc-energy grid from the online oracle.
 

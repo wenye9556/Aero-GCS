@@ -5,11 +5,11 @@
   "status": 9,
   "solutions": 0,
   "gurobi_obj_kJ": null,
-  "gurobi_bound_kJ": 798.969,
+  "gurobi_bound_kJ": 723.004,
   "gurobi_gap_pct": null,
-  "our_LB_kJ": 1020.8135,
-  "our_UB_kJ": 1049.1324,
-  "our_gap_pct": 2.6993,
+  "our_LB_kJ": 932.774,
+  "our_UB_kJ": 951.7328,
+  "our_gap_pct": 1.992,
   "certified_gap_of_gurobi_pct": null,
-  "our_fields_source": "ablation4_post.json arms.M4 (seed 42, 21-anchor online-planner grid, current code)"
+  "gurobi_bound_gap_below_our_LB_pct": 22.49
 }

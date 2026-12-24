@@ -9,7 +9,7 @@
       "P2_visibility_height"
     ],
     "auxiliary_arm": "P1_legacy_3d_branches route-level available for SG60/SZ60; arc-level legacy ablation covers all three cities in planner_ablation.json",
-    "replay_oracle": "common online visibility/height-layer planner (fast L1), independent of arm used to optimize"
+    "replay_oracle": "common online height-layered continuous-height oracle, independent of arm used to optimize"
   },
   "cells": {
     "sg_60": {
@@ -22,7 +22,7 @@
         "P0_planar": {
           "model": "2D planar with matched pre-release hover (obstacle-blind)",
           "model_self_ub_kJ": 849.4601,
-          "published_3d_replay_kJ": 1442.801,
+          "published_3d_replay_kJ": 1095.357,
           "routes_M4": [
             [
               0,
@@ -104,155 +104,155 @@
               0
             ]
           ],
-          "replay_3d_kJ": 1442.801,
+          "replay_3d_kJ": 1095.357,
           "replay_hover_kJ": 674.742,
-          "replay_flight_kJ": 768.059,
+          "replay_flight_kJ": 420.615,
           "replay_flight_by_branch_kJ": {
-            "bypass": 32.302,
-            "direct": 63.183,
-            "overtop": 672.574
-          },
-          "routes_n": 5,
-          "battery_violations_3d": 1,
-          "max_route_3d_kJ": 405.979,
-          "route_costs_3d_kJ": [
-            182.507,
-            287.308,
-            215.021,
-            351.986,
-            405.979
-          ]
-        },
-        "P2_visibility_height": {
-          "model": "online visibility/height-layer planner (fast, L1)",
-          "model_self_arms": {
-            "M1": {
-              "lb_kJ": 1010.9267,
-              "ub_kJ": 1063.2164,
-              "gap_pct": 4.9181
-            },
-            "M2": {
-              "lb_kJ": 1020.8135,
-              "ub_kJ": 1063.2164,
-              "gap_pct": 3.9882
-            },
-            "M3": {
-              "lb_kJ": 1010.9267,
-              "ub_kJ": 1049.1324,
-              "gap_pct": 3.6417
-            },
-            "M4": {
-              "lb_kJ": 1020.8135,
-              "ub_kJ": 1049.1324,
-              "gap_pct": 2.6993
-            }
-          },
-          "times": {
-            "t_base_s": 501.3,
-            "t_cert_post_s": 177.3,
-            "t_kernel_s": 250.3,
-            "sites": 44,
-            "cert_anomalies": 0,
-            "iters": 178
-          },
-          "routes_M4": [
-            [
-              0,
-              25,
-              16,
-              36,
-              15,
-              58,
-              35,
-              40,
-              34,
-              47,
-              12,
-              11,
-              13,
-              0
-            ],
-            [
-              0,
-              27,
-              42,
-              21,
-              20,
-              17,
-              18,
-              39,
-              24,
-              10,
-              52,
-              0
-            ],
-            [
-              0,
-              54,
-              43,
-              5,
-              31,
-              2,
-              48,
-              56,
-              19,
-              14,
-              22,
-              49,
-              23,
-              0
-            ],
-            [
-              0,
-              44,
-              51,
-              55,
-              53,
-              50,
-              26,
-              9,
-              8,
-              6,
-              38,
-              33,
-              32,
-              37,
-              0
-            ],
-            [
-              0,
-              45,
-              3,
-              4,
-              30,
-              28,
-              1,
-              29,
-              7,
-              41,
-              57,
-              59,
-              46,
-              0
-            ]
-          ],
-          "replay_3d_kJ": 1049.111,
-          "replay_hover_kJ": 677.112,
-          "replay_flight_kJ": 371.999,
-          "replay_flight_by_branch_kJ": {
-            "bypass": 73.16,
-            "direct": 53.926,
-            "overtop": 244.913
+            "bypass": 215.629,
+            "direct": 61.654,
+            "overtop": 143.332
           },
           "routes_n": 5,
           "battery_violations_3d": 0,
-          "max_route_3d_kJ": 227.961,
+          "max_route_3d_kJ": 314.64,
           "route_costs_3d_kJ": [
-            227.961,
-            209.809,
-            224.356,
-            194.366,
-            192.618
+            167.732,
+            195.194,
+            206.645,
+            211.146,
+            314.64
+          ]
+        },
+        "P2_visibility_height": {
+          "model": "height-layered continuous-height oracle (all candidates, exact PAVA/LP profile, 60 segments)",
+          "model_self_arms": {
+            "M1": {
+              "lb_kJ": 922.1498,
+              "ub_kJ": 951.7328,
+              "gap_pct": 3.1083
+            },
+            "M2": {
+              "lb_kJ": 932.774,
+              "ub_kJ": 951.7328,
+              "gap_pct": 1.992
+            },
+            "M3": {
+              "lb_kJ": 922.1498,
+              "ub_kJ": 951.7328,
+              "gap_pct": 3.1083
+            },
+            "M4": {
+              "lb_kJ": 932.774,
+              "ub_kJ": 951.7328,
+              "gap_pct": 1.992
+            }
+          },
+          "times": {
+            "t_base_s": 446.4,
+            "t_cert_post_s": 134.3,
+            "t_kernel_s": 250.2,
+            "sites": 32,
+            "cert_anomalies": 0,
+            "iters": 150
+          },
+          "routes_M4": [
+            [
+              0,
+              25,
+              15,
+              36,
+              35,
+              16,
+              19,
+              58,
+              22,
+              14,
+              49,
+              23,
+              0
+            ],
+            [
+              0,
+              52,
+              56,
+              48,
+              43,
+              31,
+              5,
+              2,
+              47,
+              13,
+              34,
+              40,
+              10,
+              0
+            ],
+            [
+              0,
+              45,
+              3,
+              4,
+              30,
+              28,
+              1,
+              29,
+              7,
+              41,
+              57,
+              59,
+              46,
+              0
+            ],
+            [
+              0,
+              54,
+              12,
+              11,
+              24,
+              39,
+              18,
+              17,
+              21,
+              20,
+              42,
+              27,
+              0
+            ],
+            [
+              0,
+              44,
+              51,
+              55,
+              53,
+              50,
+              26,
+              9,
+              8,
+              6,
+              38,
+              33,
+              32,
+              37,
+              0
+            ]
+          ],
+          "replay_3d_kJ": 951.712,
+          "replay_hover_kJ": 675.621,
+          "replay_flight_kJ": 276.091,
+          "replay_flight_by_branch_kJ": {
+            "bypass": 117.217,
+            "direct": 63.45,
+            "overtop": 95.423
+          },
+          "routes_n": 5,
+          "battery_violations_3d": 0,
+          "max_route_3d_kJ": 212.856,
+          "route_costs_3d_kJ": [
+            181.947,
+            187.02,
+            187.377,
+            212.856,
+            182.512
           ]
         }
       }
@@ -267,7 +267,7 @@
         "P0_planar": {
           "model": "2D planar with matched pre-release hover (obstacle-blind)",
           "model_self_ub_kJ": 860.1198,
-          "published_3d_replay_kJ": 1585.495,
+          "published_3d_replay_kJ": 1460.448,
           "routes_M4": [
             [
               0,
@@ -349,155 +349,155 @@
               0
             ]
           ],
-          "replay_3d_kJ": 1585.495,
+          "replay_3d_kJ": 1460.448,
           "replay_hover_kJ": 682.412,
-          "replay_flight_kJ": 903.083,
+          "replay_flight_kJ": 778.036,
           "replay_flight_by_branch_kJ": {
-            "bypass": 58.104,
-            "direct": 22.311,
-            "overtop": 822.668
+            "bypass": 308.02,
+            "direct": 21.734,
+            "overtop": 448.282
           },
           "routes_n": 5,
           "battery_violations_3d": 1,
-          "max_route_3d_kJ": 518.666,
+          "max_route_3d_kJ": 508.802,
           "route_costs_3d_kJ": [
-            257.468,
-            228.165,
-            319.029,
-            262.167,
-            518.666
+            222.089,
+            179.648,
+            302.5,
+            247.408,
+            508.802
           ]
         },
         "P2_visibility_height": {
-          "model": "online visibility/height-layer planner (fast, L1)",
+          "model": "height-layered continuous-height oracle (all candidates, exact PAVA/LP profile, 60 segments)",
           "model_self_arms": {
             "M1": {
-              "lb_kJ": 995.7847,
-              "ub_kJ": 1171.6623,
-              "gap_pct": 15.011
+              "lb_kJ": 1011.345,
+              "ub_kJ": 1075.1022,
+              "gap_pct": 5.9303
             },
             "M2": {
-              "lb_kJ": 1032.1278,
-              "ub_kJ": 1171.6623,
-              "gap_pct": 11.9091
+              "lb_kJ": 1039.5564,
+              "ub_kJ": 1075.1022,
+              "gap_pct": 3.3063
             },
             "M3": {
-              "lb_kJ": 995.7847,
-              "ub_kJ": 1154.8794,
-              "gap_pct": 13.7759
+              "lb_kJ": 1011.345,
+              "ub_kJ": 1073.6557,
+              "gap_pct": 5.8036
             },
             "M4": {
-              "lb_kJ": 1032.1278,
-              "ub_kJ": 1154.8794,
-              "gap_pct": 10.629
+              "lb_kJ": 1039.5564,
+              "ub_kJ": 1073.6557,
+              "gap_pct": 3.176
             }
           },
           "times": {
-            "t_base_s": 500.8,
-            "t_cert_post_s": 106.8,
-            "t_kernel_s": 250.3,
-            "sites": 91,
+            "t_base_s": 501.2,
+            "t_cert_post_s": 135.7,
+            "t_kernel_s": 250.2,
+            "sites": 57,
             "cert_anomalies": 0,
-            "iters": 313
+            "iters": 204
           },
           "routes_M4": [
             [
               0,
-              59,
-              54,
-              17,
-              47,
-              53,
-              28,
-              5,
-              25,
-              27,
-              8,
-              7,
-              2,
-              0
-            ],
-            [
-              0,
-              45,
-              48,
-              37,
-              29,
-              36,
-              40,
-              16,
-              39,
-              14,
-              56,
-              43,
-              51,
-              0
-            ],
-            [
-              0,
-              11,
-              41,
-              12,
-              20,
+              3,
+              52,
+              4,
+              1,
               18,
               22,
-              32,
-              23,
               42,
               31,
+              23,
+              32,
               30,
               24,
               0
             ],
             [
               0,
-              52,
-              4,
-              1,
-              21,
-              35,
-              26,
+              7,
+              17,
+              47,
+              53,
+              33,
+              9,
+              50,
+              41,
+              20,
+              12,
+              11,
+              0
+            ],
+            [
+              0,
+              13,
               58,
               57,
-              34,
-              13,
+              36,
+              29,
+              37,
+              16,
+              39,
+              14,
+              15,
+              19,
               38,
               0
             ],
             [
               0,
-              55,
+              2,
               46,
-              15,
-              49,
-              44,
-              19,
-              6,
-              3,
-              50,
-              9,
-              33,
+              56,
+              43,
+              51,
+              59,
+              54,
               10,
+              28,
+              5,
+              25,
+              27,
+              8,
+              0
+            ],
+            [
+              0,
+              55,
+              45,
+              44,
+              48,
+              49,
+              40,
+              34,
+              35,
+              26,
+              21,
+              6,
               0
             ]
           ],
-          "replay_3d_kJ": 1154.853,
-          "replay_hover_kJ": 683.887,
-          "replay_flight_kJ": 470.966,
+          "replay_3d_kJ": 1073.631,
+          "replay_hover_kJ": 681.671,
+          "replay_flight_kJ": 391.961,
           "replay_flight_by_branch_kJ": {
-            "bypass": 92.051,
-            "direct": 18.074,
-            "overtop": 360.841
+            "bypass": 199.168,
+            "direct": 28.612,
+            "overtop": 164.18
           },
           "routes_n": 5,
           "battery_violations_3d": 0,
-          "max_route_3d_kJ": 353.396,
+          "max_route_3d_kJ": 333.881,
           "route_costs_3d_kJ": [
-            203.814,
-            190.463,
-            353.396,
-            197.979,
-            209.201
+            333.881,
+            171.849,
+            188.226,
+            209.114,
+            170.562
           ]
         }
       }
@@ -512,7 +512,7 @@
         "P0_planar": {
           "model": "2D planar with matched pre-release hover (obstacle-blind)",
           "model_self_ub_kJ": 859.1978,
-          "published_3d_replay_kJ": 1864.07,
+          "published_3d_replay_kJ": 1567.207,
           "routes_M4": [
             [
               0,
@@ -594,80 +594,64 @@
               0
             ]
           ],
-          "replay_3d_kJ": 1864.07,
+          "replay_3d_kJ": 1567.207,
           "replay_hover_kJ": 677.974,
-          "replay_flight_kJ": 1186.096,
+          "replay_flight_kJ": 889.233,
           "replay_flight_by_branch_kJ": {
-            "bypass": 47.128,
-            "direct": 27.057,
-            "overtop": 1111.911
+            "bypass": 335.364,
+            "direct": 25.987,
+            "overtop": 527.883
           },
           "routes_n": 5,
           "battery_violations_3d": 2,
-          "max_route_3d_kJ": 556.522,
+          "max_route_3d_kJ": 474.425,
           "route_costs_3d_kJ": [
-            286.52,
-            306.231,
-            220.611,
-            556.522,
-            494.186
+            221.131,
+            247.896,
+            210.122,
+            413.633,
+            474.425
           ]
         },
         "P2_visibility_height": {
-          "model": "online visibility/height-layer planner (fast, L1)",
+          "model": "height-layered continuous-height oracle (all candidates, exact PAVA/LP profile, 60 segments)",
           "model_self_arms": {
             "M1": {
-              "lb_kJ": 1001.4129,
-              "ub_kJ": 1161.2258,
-              "gap_pct": 13.7624
+              "lb_kJ": 1016.1926,
+              "ub_kJ": 1074.9591,
+              "gap_pct": 5.4669
             },
             "M2": {
-              "lb_kJ": 1028.2863,
-              "ub_kJ": 1161.2258,
-              "gap_pct": 11.4482
+              "lb_kJ": 1058.6624,
+              "ub_kJ": 1074.9591,
+              "gap_pct": 1.516
             },
             "M3": {
-              "lb_kJ": 1001.4129,
-              "ub_kJ": 1161.2258,
-              "gap_pct": 13.7624
+              "lb_kJ": 1016.1926,
+              "ub_kJ": 1074.6022,
+              "gap_pct": 5.4355
             },
             "M4": {
-              "lb_kJ": 1028.2863,
-              "ub_kJ": 1161.2258,
-              "gap_pct": 11.4482
+              "lb_kJ": 1058.6624,
+              "ub_kJ": 1074.6022,
+              "gap_pct": 1.4833
             }
           },
           "times": {
-            "t_base_s": 500.2,
-            "t_cert_post_s": 139.2,
+            "t_base_s": 500.4,
+            "t_cert_post_s": 135.4,
             "t_kernel_s": 250.1,
-            "sites": 53,
+            "sites": 33,
             "cert_anomalies": 0,
-            "iters": 203
+            "iters": 166
           },
           "routes_M4": [
             [
               0,
-              58,
-              46,
-              1,
-              16,
-              13,
-              36,
-              7,
-              54,
-              2,
-              50,
-              43,
-              0
-            ],
-            [
-              0,
-              35,
-              12,
-              9,
-              22,
+              19,
+              39,
               14,
+              22,
               30,
               18,
               25,
@@ -675,74 +659,90 @@
               6,
               5,
               24,
-              0
-            ],
-            [
-              0,
-              52,
-              49,
-              4,
-              32,
-              15,
-              8,
-              21,
-              20,
-              19,
-              39,
-              10,
-              29,
-              0
-            ],
-            [
-              0,
-              44,
-              56,
-              38,
-              27,
-              11,
-              26,
-              37,
-              55,
-              47,
-              33,
-              40,
-              41,
-              31,
+              9,
               0
             ],
             [
               0,
               48,
-              45,
+              29,
               53,
-              3,
-              57,
-              59,
-              42,
-              34,
-              28,
+              45,
+              35,
+              12,
+              21,
+              20,
+              8,
+              15,
+              32,
               23,
+              0
+            ],
+            [
+              0,
               51,
+              3,
+              59,
+              57,
+              42,
+              28,
+              34,
+              11,
+              27,
+              38,
+              56,
+              44,
+              0
+            ],
+            [
+              0,
+              58,
+              46,
+              7,
+              43,
+              50,
+              54,
+              36,
+              13,
+              16,
+              1,
+              10,
+              0
+            ],
+            [
+              0,
+              49,
+              52,
+              47,
+              55,
+              26,
+              37,
+              33,
+              40,
+              41,
+              4,
+              2,
+              31,
               0
             ]
           ],
-          "replay_3d_kJ": 1161.204,
-          "replay_hover_kJ": 680.044,
-          "replay_flight_kJ": 481.16,
+          "replay_3d_kJ": 1074.58,
+          "replay_hover_kJ": 678.465,
+          "replay_flight_kJ": 396.115,
           "replay_flight_by_branch_kJ": {
-            "bypass": 53.385,
-            "direct": 41.876,
-            "overtop": 385.898
+            "bypass": 244.005,
+            "direct": 44.289,
+            "overtop": 107.822
           },
           "routes_n": 5,
           "battery_violations_3d": 0,
-          "max_route_3d_kJ": 328.982,
+          "max_route_3d_kJ": 297.307,
           "route_costs_3d_kJ": [
-            179.404,
-            328.982,
-            250.021,
-            203.216,
-            199.58
+            297.307,
+            218.995,
+            194.389,
+            177.28,
+            186.609
           ]
         }
       }

@@ -33,13 +33,15 @@ def _p1_p5_one(args):
                    {tuple(sorted(p)) for p in rng.integers(1, m, size=(400, 2))
                     if p[0] != p[1]})[:300]
     orc = OnlineArcOracle(cust, buildings_from_data(data), use_optimal_speed=True)
-    ratios, viol = [], 0
+    ratios, deltas, viol = [], [], 0
     for i, j in pairs:
         vals = [orc.arc_energy_q(int(i), int(j), float(q)) for q in QGRID]
         ratios.append(vals[-1] / vals[0] if vals[0] > 0 else 1.0)
+        deltas.append((vals[-1] - vals[0]) / 1e3)
         if np.any(np.diff(vals) < -1e-9):
             viol += 1
     p1 = {"full_over_empty_ratio_mean": float(np.mean(ratios)),
+          "marginal_energy_kJ_mean": float(np.mean(deltas)),
           "mono_violations": int(viol), "arcs": len(pairs)}
     dem = np.array([c.get("demand_kg", 0.0) * 1000 for c in cust[1:]])
     pos = np.array([c["pos"] for c in cust])

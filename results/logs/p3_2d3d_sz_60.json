@@ -2,7 +2,7 @@
   "legs": {
     "sz_60": {
       "S1": 860.1198,
-      "S2": 1585.495
+      "S2": 1460.448
     }
   },
   "route_stats": {
@@ -10,11 +10,11 @@
       "routes_n": 5,
       "S2_over_Emax": 1,
       "S2_over_500kJ": 1,
-      "S2_route_max_kJ": 518.67,
+      "S2_route_max_kJ": 508.8,
       "S1_over_Emax": 0
     }
   },
   "S3_univ_UB": {
-    "sz_60": 1154.8794
+    "sz_60": 1073.6557
   }
 }

@@ -21,6 +21,8 @@ import heapq
 import numpy as np
 from typing import Tuple, List, Dict, Any, Optional
 from shapely.geometry import Polygon, LineString, Point
+from shapely.ops import unary_union
+from shapely.prepared import prep
 from shapely.strtree import STRtree
 from .constants import (AERO_PARAMS, AERO_GROUND_TRUTH, ENV_CONSTANTS, SPEED_LIMITS,
                   H_SAFE_CLEARANCE, SAFETY_MARGIN_2D, MAX_CLIMB_ANGLE_DEG, MAX_DESC_ANGLE_DEG)
@@ -199,12 +201,13 @@ def verify_model_enclosure_rigor() -> None:
                     if margin < -1e-6:
                         raise RuntimeError(f"Certified plane breached! P_true={p_true}, P_aff={p_aff}, margin={margin}")
 
-    # 3. 刀锋极值点靶向安全校验 (vh=7.474858, vz=-3.0, W=20.0, 理论极限裕度 +0.01666 W)
-    p_razor_true = evaluate_gong_power(7.474858, -3.0, 20.0)
+    # 3. 最紧支撑点靶向安全校验 (vh=10.277955, vz=3.030135, W=20.0;
+    #    离线区间分支定界认证最小裕度 >= 4.09e-3 W, 见补充材料定理 S1)
+    p_razor_true = evaluate_gong_power(10.277955, 3.030135, 20.0)
     for (a, c, beta_hat) in CERTIFIED_20_PLANES:
-        p_razor_aff = a * 7.474858 + c * (-3.0) + beta_hat
-        if p_razor_true - p_razor_aff < 0.0160:
-            raise RuntimeError(f"Razor-edge margin dropped below +0.016 W: true={p_razor_true}, aff={p_razor_aff}")
+        p_razor_aff = a * 10.277955 + c * 3.030135 + beta_hat
+        if p_razor_true - p_razor_aff < 0.0035:
+            raise RuntimeError(f"Tight-support margin dropped below +0.0035 W: true={p_razor_true}, aff={p_razor_aff}")
 
 verify_model_enclosure_rigor()
 
@@ -256,36 +259,134 @@ def gong_power_vec(vh, vz, W):
     dp_perp = np.where(np.abs(vz) < 1e-6, 0.0, t1 + t2p + coef * np.sqrt(np.maximum(0.0, inner)))
     return P_mh + dp_par + dp_perp
 
-_VH_GRID = np.arange(0.0, 15.0 + 1e-9, 0.25)
+# P(vh, vz, W) is separable: P_mh(W) + dP_par(vh, W) + dP_perp(vz, W).
+# Each affine lower plane is certified by 1-D interval branch-and-bound per branch.
+_K_BL = AERO_GROUND_TRUTH["k_bl"]
+_K_IN = AERO_GROUND_TRUTH["k_in"]
+_V0 = AERO_PARAMS["v0"]
+_SFP_PAR = AERO_PARAMS["sfp_par"]
+_SFP_PERP = AERO_PARAMS["sfp_perp"]
+_RHO = ENV_CONSTANTS["rho"]
+_NROT = AERO_PARAMS["N"]
+_AREA = AERO_PARAMS["area"]
+_K_PAR = ((3.0 / 8.0) * math.sqrt(_NROT) * AERO_PARAMS["delta"]
+          * AERO_PARAMS["s"] * math.sqrt((_RHO * _AREA) / AERO_PARAMS["c_t"]))
+_K_PAR3 = 0.5 * _NROT * _SFP_PAR * _RHO
+_K_S3 = 0.25 * _NROT * _SFP_PERP * _RHO
+_K_W2 = 2.0 / (_NROT * _RHO * _AREA)
+_UP_IN = 1.0 + _SFP_PERP / (_NROT * _AREA)
+_DN_IN = 1.0 - _SFP_PERP / (_NROT * _AREA)
+_TWO_V0_SQ = 2.0 * (_V0 ** 2)
 
-def _branch_vz_grid(branch: int) -> np.ndarray:
-    if branch == BRANCH_MINUS:
-        return np.arange(-3.0, -0.4999, 0.25)
+def _p_mh(W: float) -> float:
+    return (_K_BL + _K_IN) * float(W) * math.sqrt(float(W))
+
+def _dpar_scalar(vh: float, W: float) -> float:
+    vh2 = vh * vh
+    x = vh2 / _TWO_V0_SQ
+    rad = math.sqrt(1.0 + x * x)
+    t2 = 1.0 / math.sqrt(rad + x) - 1.0
+    return (_K_PAR * math.sqrt(W) * vh2
+            + _K_IN * W * math.sqrt(W) * t2 + _K_PAR3 * vh2 * vh)
+
+def _dperp_scalar(vz: float, W: float) -> float:
+    if abs(vz) < 1e-12:
+        return 0.0
+    V = abs(vz)
+    sgn = 1.0 if vz > 0 else -1.0
+    inner = (_UP_IN if sgn > 0 else _DN_IN) * V * V + _K_W2 * W
+    coef = 0.5 * W + sgn * _K_S3 * V * V
+    return 0.5 * W * V + sgn * _K_S3 * V * V * V + coef * math.sqrt(max(0.0, inner))
+
+class _IV:
+    __slots__ = ("lo", "hi")
+    def __init__(self, lo: float, hi: Optional[float] = None):
+        self.lo = float(lo); self.hi = float(lo if hi is None else hi)
+    def __add__(self, o):
+        return _IV(math.nextafter(self.lo + o.lo, -math.inf),
+                   math.nextafter(self.hi + o.hi, math.inf))
+    def __sub__(self, o):
+        return _IV(math.nextafter(self.lo - o.hi, -math.inf),
+                   math.nextafter(self.hi - o.lo, math.inf))
+    def __mul__(self, o):
+        vals = (self.lo * o.lo, self.lo * o.hi, self.hi * o.lo, self.hi * o.hi)
+        return _IV(math.nextafter(min(vals), -math.inf),
+                   math.nextafter(max(vals), math.inf))
+    def __truediv__(self, o):
+        vals = (self.lo / o.lo, self.lo / o.hi, self.hi / o.lo, self.hi / o.hi)
+        return _IV(math.nextafter(min(vals), -math.inf),
+                   math.nextafter(max(vals), math.inf))
+    def sqrt(self):
+        return _IV(math.nextafter(math.sqrt(max(0.0, self.lo)), -math.inf),
+                   math.nextafter(math.sqrt(max(0.0, self.hi)), math.inf))
+    def sq(self):
+        return self * self
+
+def _dpar_iv(vh: _IV, W: float) -> _IV:
+    W_iv = _IV(W)
+    sqrtW = W_iv.sqrt()
+    W32 = W_iv * sqrtW
+    x = vh.sq() / _IV(_TWO_V0_SQ)
+    rad = (_IV(1.0) + x.sq()).sqrt()
+    t2 = (_IV(1.0) / (rad + x).sqrt()) - _IV(1.0)
+    vh2 = vh.sq()
+    return (_IV(_K_PAR) * sqrtW * vh2 + W32 * t2 * _IV(_K_IN)
+            + _IV(_K_PAR3) * (vh2 * vh))
+
+def _dperp_iv(V: _IV, sign: int, W: float) -> _IV:
+    W_iv = _IV(W)
+    inner = _IV(_UP_IN if sign > 0 else _DN_IN) * V.sq() + _IV(_K_W2) * W_iv
+    coef = _IV(0.5) * W_iv + _IV(sign * _K_S3) * V.sq()
+    return (_IV(0.5) * W_iv * V + _IV(sign * _K_S3) * (V.sq() * V)
+            + coef * inner.sqrt())
+
+def _min1d_interval(lo: float, hi: float, f_scalar, f_interval,
+                    tol: float = 0.01, max_boxes: int = 200000) -> float:
+    """Rigorous lower bound on min_{x in [lo,hi]} f(x) using interval B&B."""
+    ub = min(f_scalar(lo + (hi - lo) * k / 200.0) for k in range(201))
+    heap = [(f_interval(_IV(lo, hi)).lo, lo, hi)]
+    boxes = 0
+    while heap and boxes < max_boxes:
+        lb, x0, x1 = heapq.heappop(heap)
+        if lb >= ub - tol:
+            return float(lb)
+        xm = 0.5 * (x0 + x1)
+        ub = min(ub, f_scalar(xm))
+        boxes += 1
+        if x1 - x0 < 1e-10:
+            return float(lb)
+        heapq.heappush(heap, (f_interval(_IV(x0, xm)).lo, x0, xm))
+        heapq.heappush(heap, (f_interval(_IV(xm, x1)).lo, xm, x1))
+    return float(heap[0][0] if heap else ub)
+
+def _certified_beta(W: float, a: float, c: float, branch: int,
+                    tol: float = 0.01) -> float:
+    """Certified beta <= inf_{branch domain} [P(vh,vz,W) - a*vh - c*vz]."""
+    bp = _min1d_interval(
+        0.0, 15.0,
+        lambda x: _dpar_scalar(x, W) - a * x,
+        lambda iv: _dpar_iv(iv, W) - _IV(a) * iv, tol=tol)
     if branch == BRANCH_ZERO:
-        return np.array([0.0])
-    return np.arange(0.5, 6.0 + 1e-9, 0.25)
+        return round_down_float(_p_mh(W) + bp)
+    if branch == BRANCH_PLUS:
+        zlo, zhi, sign = 0.5, 6.0, 1
+    else:
+        zlo, zhi, sign = 0.5, 3.0, -1
+    cc = sign * c
+    bz = _min1d_interval(
+        zlo, zhi,
+        lambda x: _dperp_scalar(sign * x, W) - cc * x,
+        lambda iv: _dperp_iv(iv, sign, W) - _IV(cc) * iv, tol=tol)
+    return round_down_float(_p_mh(W) + bp + bz)
 
-def _branch_plane_inf(W: float, a: float, c: float, branch: int) -> float:
-    """beta_s(a,c) = inf_{分支子域}[P - a vh - c vz] 网格估计 (低估安全) - delta_cert + 外向舍入。"""
-    vzs = _branch_vz_grid(branch)
-    VH = np.repeat(_VH_GRID, len(vzs))
-    VZ = np.tile(vzs, len(_VH_GRID))
-    P = gong_power_vec(VH, VZ, W)
-    b = float(np.min(P - (a * VH + c * VZ))) - 0.05
-    for _ in range(2):
-        b = math.nextafter(b, -math.inf)
-    return b
-
-_TAN_PTS = {
-    BRANCH_ZERO: [(15.0, 0.0), (14.0, 0.0), (13.0, 0.0), (12.0, 0.0), (11.0, 0.0),
-                  (10.0, 0.0), (9.0, 0.0), (7.0, 0.0), (5.0, 0.0), (0.0, 0.0)],
-    BRANCH_PLUS: [(15.0, 0.5), (15.0, 1.0), (15.0, 1.5), (15.0, 2.0), (15.0, 2.5),
-                  (15.0, 3.0), (15.0, 4.0), (15.0, 5.0), (15.0, 6.0),
-                  (6.0 / math.tan(math.radians(25.0)), 6.0), (13.0, 2.0), (12.0, 4.0),
-                  (11.0, 3.0), (9.0, 2.0), (6.0, 1.0), (3.0, 0.5)],
-    BRANCH_MINUS: [(15.0, -0.5), (15.0, -1.0), (15.0, -1.5), (15.0, -2.0), (15.0, -2.5),
-                   (15.0, -3.0), (3.0 / math.tan(math.radians(20.0)), -3.0),
-                   (13.0, -2.0), (11.0, -3.0), (9.0, -1.5), (5.0, -1.0), (2.0, -0.5)],
+_COMPACT_TAN_PTS = {
+    BRANCH_ZERO: [(float(h), 0.0) for h in (0, 2, 4, 6, 8, 10, 12, 14, 15)],
+    BRANCH_PLUS: ([(0.0, float(z)) for z in (0.5, 1, 2, 3, 4, 5, 6)]
+                  + [(float(h), float(z)) for z in (0.5, 1.5, 3, 6)
+                     for h in (2, 6, 10, 13, 15)]),
+    BRANCH_MINUS: ([(0.0, float(z)) for z in (-3, -2, -1, -0.5)]
+                   + [(float(h), float(z)) for z in (-3, -2, -1, -0.5)
+                      for h in (2, 6, 10, 13, 15)]),
 }
 
 def _tangent_slope(W: float, vh0: float, vz0: float) -> Tuple[float, float]:
@@ -302,16 +403,17 @@ def _tangent_slope(W: float, vh0: float, vz0: float) -> Tuple[float, float]:
     dc = (evaluate_gong_power(vh0, zhi, W) - evaluate_gong_power(vh0, zlo, W)) / (zhi - zlo)
     return da, dc
 
-class BranchCutCertifier:
-    """分支自适应割平面认证器。
-    按速度分支 (MINUS/ZERO/PLUS) 与载重区间动态生成支撑超平面,
-    通过全连续子域蒙特卡洛抽检认证, 保证 LB <= OPT 绝不击穿。"""
+class CertifiedBranchEnvelope:
+    """W-adaptive branch affine envelope with interval-certified intercepts.
+
+    For W in cell [wq, wq+0.5], planes are certified at wq; since
+    dP/dW > 0 on the whole domain (Lemma in the Supplementary Material),
+    the same planes remain valid at every W >= wq in the cell.  Every beta
+    is a rigorous downward-rounded lower bound computed by 1-D interval
+    branch-and-bound on the separable power components.
+    """
     W_QUANT = 0.5
     _GLOBAL_CACHE: Dict[float, Dict[int, List[Tuple[float, float, float]]]] = {}
-
-    def __init__(self):
-        self._cache = self._GLOBAL_CACHE
-        self.certified_min_margin = math.inf
 
     def quantize_down(self, W: float) -> float:
         w = float(W)
@@ -325,198 +427,111 @@ class BranchCutCertifier:
     def get_branch_planes(self, W: float) -> Dict[int, List[Tuple[float, float, float]]]:
         w_true = float(W)
         if not (20.0 - 1e-6 <= w_true <= 30.0 + 1e-6):
-            raise RuntimeError(f"BranchCutCertifier: W={w_true} 超出认证域 [20,30] N")
+            raise RuntimeError(f"CertifiedBranchEnvelope: W={w_true} 超出认证域 [20,30] N")
         wq = self.quantize_down(w_true)
-        if wq in self._cache:
-            return self._cache[wq]
+        if wq in self._GLOBAL_CACHE:
+            return self._GLOBAL_CACHE[wq]
         out: Dict[int, List[Tuple[float, float, float]]] = {}
         for branch in (BRANCH_MINUS, BRANCH_ZERO, BRANCH_PLUS):
             planes = []
-            for (vh0, vz0) in _TAN_PTS[branch]:
+            for (vh0, vz0) in _COMPACT_TAN_PTS[branch]:
                 a, c = _tangent_slope(wq, vh0, vz0)
-                beta = _branch_plane_inf(wq, a, c, branch)
-                self._certify_single(wq, a, c, beta, branch)
-                planes.append((a, c, beta))
-            vzs = _branch_vz_grid(branch)
-            VH = np.repeat(_VH_GRID, len(vzs))
-            VZ = np.tile(vzs, len(_VH_GRID))
-            beta0 = float(np.min(gong_power_vec(VH, VZ, wq))) - 1e-3
-            for _ in range(2):
-                beta0 = math.nextafter(beta0, -math.inf)
-            planes.append((0.0, 0.0, beta0))
+                planes.append((a, c, _certified_beta(wq, a, c, branch)))
+            planes.append((0.0, 0.0, _certified_beta(wq, 0.0, 0.0, branch)))
             out[branch] = planes
-        self._cache[wq] = out
+        self._GLOBAL_CACHE[wq] = out
         return out
 
-    def _certify_single(self, W: float, a: float, c: float, beta: float, branch: int) -> None:
-        vhs = np.linspace(0.0, 15.0, 121)
-        vzs = _branch_vz_grid(branch)
-        if len(vzs) > 1:
-            vzs = np.unique(np.concatenate([vzs, np.linspace(vzs[0], vzs[-1], 97)]))
-        vv, zz = np.meshgrid(vhs, vzs, indexing="ij")
-        vv, zz = vv.ravel(), zz.ravel()
-        wgrid = np.array([W, min(30.0, W + self.W_QUANT)])
-        min_m = math.inf
-        for w in wgrid:
-            p = gong_power_vec(vv, zz, float(w))
-            min_m = min(min_m, float(np.min(p - (a * vv + c * zz + beta))))
-        rng = np.random.default_rng(int(W * 100) + int(abs(a * 7 + c * 13)) % 99991 + branch)
-        n = 20000
-        vh_mc = rng.uniform(0, 15, n)
-        if branch == BRANCH_MINUS:
-            vz_mc = rng.uniform(-3.0, -0.5, n)
-        elif branch == BRANCH_PLUS:
-            vz_mc = rng.uniform(0.5, 6.0, n)
-        else:
-            vz_mc = np.zeros(n)
-        w_mc = rng.uniform(W, min(30.0, W + self.W_QUANT), n)
-        p = gong_power_vec(vh_mc, vz_mc, w_mc)
-        min_m = min(min_m, float(np.min(p - (a * vh_mc + c * vz_mc + beta))))
-        self.certified_min_margin = min(self.certified_min_margin, min_m)
-        if min_m < -1e-6:
-            raise RuntimeError(
-                f"自适应割平面击穿! (a,c,beta)=({a:.4f},{c:.4f},{beta:.4f}) branch={branch} @W_q={W}, 裕度 {min_m:.6f} W")
+_BRANCH_ENVELOPE = CertifiedBranchEnvelope()
+_LP_CACHE: Dict[Tuple[float, float, float, float, float], float] = {}
 
-_BRANCH_CERTIFIER = BranchCutCertifier()
-_LP_CACHE: Dict[Tuple[int, float, float, float], float] = {}
+def _branch_lp_certified(d_min: float, dz: float, W: float,
+                         climb_req: float = 0.0, descent_req: float = 0.0,
+                         branch_planes: Optional[Dict[int, List[Tuple[float, float, float]]]] = None
+                         ) -> float:
+    """Time-allocation LP lower bound over the three vertical-speed branches.
 
-def arc_lb_branch_lp(d: float, dz: float, W: float,
-                     branch_planes: Optional[Dict[int, List[Tuple[float, float, float]]]] = None) -> float:
-    """三分支时间分配 LP 弧下界: E >= min LP(T-, T0, T+, L-, L0, L+, Z-, Z+)."""
-    from scipy.optimize import linprog
-    if not (20.0 - 1e-6 <= float(W) <= 30.0 + 1e-6):
-        raise RuntimeError(f"arc_lb_branch_lp: W={W} 超域")
-    if not (math.isfinite(d) and math.isfinite(dz)) or d < -1e-9:
-        raise RuntimeError(f"arc_lb_branch_lp: 非法位移 d={d}, dz={dz}")
-    d, dz = max(0.0, d), float(dz)
-    if branch_planes is None:
-        branch_planes = _BRANCH_CERTIFIER.get_branch_planes(float(W))
-    key = (id(branch_planes), round(d, 3), round(dz, 3), float(W))
-    if key in _LP_CACHE:
-        return _LP_CACHE[key]
-    if d < 1e-9 and abs(dz) < 1e-9:
-        _LP_CACHE[key] = 0.0
-        return 0.0
-
-    rows = []
-    for br in (BRANCH_MINUS, BRANCH_ZERO, BRANCH_PLUS):
-        for (a, c, b) in branch_planes[br]:
-            rows.append((br, a, c, b))
-    nv = 11
-    obj = np.zeros(nv)
-    obj[8] = obj[9] = obj[10] = 1.0
-    A_ub, b_ub = [], []
-    for (ts, ls) in [(0, 3), (1, 4), (2, 5)]:
-        r = np.zeros(nv); r[ls] = 1.0; r[ts] = -15.0
-        A_ub.append(r); b_ub.append(0.0)
-    r = np.zeros(nv); r[7] = 1.0; r[2] = -6.0; A_ub.append(r); b_ub.append(0.0)
-    r = np.zeros(nv); r[7] = -1.0; r[2] = 0.5; A_ub.append(r); b_ub.append(0.0)
-    r = np.zeros(nv); r[6] = -1.0; r[0] = -3.0; A_ub.append(r); b_ub.append(0.0)
-    r = np.zeros(nv); r[6] = 1.0; r[0] = 0.5; A_ub.append(r); b_ub.append(0.0)
-    for (br, a, c, b) in rows:
-        r = np.zeros(nv)
-        r[8 + br] = -1.0
-        if br == BRANCH_MINUS:
-            r[3], r[6], r[0] = a, c, b
-        elif br == BRANCH_ZERO:
-            r[4], r[1] = a, b
-        else:
-            r[5], r[7], r[2] = a, c, b
-        A_ub.append(r); b_ub.append(0.0)
-    A_eq = []
-    b_eq = []
-    r = np.zeros(nv); r[3] = r[4] = r[5] = 1.0; A_eq.append(r); b_eq.append(d)
-    r = np.zeros(nv); r[6] = r[7] = 1.0; A_eq.append(r); b_eq.append(dz)
-    bounds = [(0, None), (0, None), (0, None),
-              (0, None), (0, None), (0, None),
-              (None, 0.0), (0.0, None),
-              (None, None), (None, None), (None, None)]
-    res = linprog(obj, A_ub=np.array(A_ub), b_ub=np.array(b_ub),
-                  A_eq=np.array(A_eq), b_eq=np.array(b_eq),
-                  bounds=bounds, method="highs")
-    if not res.success:
-        # 求解器数值异常时安全回退至保守 20 平面外包下界 (Admissible Fallback)
-        val = _planes_arc_lb(d, dz, W)
-    else:
-        val = float(res.fun) - 1e-4 if float(res.fun) > 1e-4 else 0.0
-    _LP_CACHE[key] = val
-    return val
-
-_LP_CUT_CACHE: Dict[Tuple[float, float, float, float, float], float] = {}
-
-
-def arc_lb_branch_cut(d_min: float, dz: float, W: float,
-                      climb_req: float = 0.0, descent_req: float = 0.0) -> float:
-    """Obstacle-aware two-branch cut lower bound on arc energy (Joules).
-
-    Uses the globally certified 20-plane affine power envelope and the
-    three vertical-velocity branches.  The horizontal path length is only
-    lower-bounded by ``d_min`` (inequality, not equality), so the LP remains
-    a valid relaxation for any horizontal path of length >= d_min.  Optional
-    ``climb_req`` / ``descent_req`` impose mandatory peak climbing/descent
-    (e.g. roof clearance when a trajectory enters an inflated footprint).
+    ``d_min`` is a *lower bound* on the horizontal path length, so the LP uses
+    the inequality sum_r L_r >= d_min (never an equality).  The power rows come
+    from the W-adaptive interval-certified branch envelope.  Optional
+    ``climb_req`` / ``descent_req`` impose mandatory total ascent/descent.
     """
     from scipy.optimize import linprog
     if not (20.0 - 1e-6 <= float(W) <= 30.0 + 1e-6):
-        raise RuntimeError(f"arc_lb_branch_cut: W={W} out of domain")
+        raise RuntimeError(f"_branch_lp_certified: W={W} out of domain")
     if not (math.isfinite(d_min) and math.isfinite(dz)) or d_min < -1e-9:
-        if not math.isfinite(d_min):
-            raise ValueError("arc_lb_branch_cut: d_min must be finite")
-        raise ValueError(f"arc_lb_branch_cut: invalid d_min={d_min}, dz={dz}")
+        raise ValueError(f"_branch_lp_certified: invalid d_min={d_min}, dz={dz}")
     d_min = max(0.0, float(d_min)); dz = float(dz)
     cr = max(0.0, float(climb_req)); dr = max(0.0, float(descent_req))
-    key = (round(d_min, 4), round(dz, 4), round(cr, 4), round(dr, 4), round(float(W), 4))
-    if key in _LP_CUT_CACHE:
-        return _LP_CUT_CACHE[key]
-    if d_min < 1e-9 and abs(dz) < 1e-9 and cr < 1e-9 and dr < 1e-9:
-        _LP_CUT_CACHE[key] = 0.0
+    key = (d_min, dz, cr, dr, float(W))
+    if key in _LP_CACHE:
+        return _LP_CACHE[key]
+    if d_min < 1e-12 and abs(dz) < 1e-12 and cr < 1e-12 and dr < 1e-12:
+        _LP_CACHE[key] = 0.0
         return 0.0
-    # variables: T-,T0,T+, L-,L0,L+, Z-,Z+, e-,e0,e+
+    if branch_planes is None:
+        branch_planes = _BRANCH_ENVELOPE.get_branch_planes(float(W))
     nv = 11
     obj = np.zeros(nv)
     obj[8] = obj[9] = obj[10] = 1.0
-    A_ub, b_ub = [], []
+    A_ub: List[np.ndarray] = []
+    b_ub: List[float] = []
     def add_row(entries, rhs):
         r = np.zeros(nv)
         for idx, val in entries:
             r[idx] += val
-        A_ub.append(r); b_ub.append(rhs)
-    # L_r <= 15 T_r
+        A_ub.append(r); b_ub.append(float(rhs))
     for ts, ls in ((0, 3), (1, 4), (2, 5)):
         add_row([(ls, 1.0), (ts, -15.0)], 0.0)
-    # vertical-speed branch bounds
-    add_row([(7, 1.0), (2, -6.0)], 0.0)       # Z+ <= 6 T+
-    add_row([(7, -1.0), (2, 0.5)], 0.0)       # Z+ >= 0.5 T+
-    add_row([(6, 1.0), (0, 0.5)], 0.0)        # Z- <= -0.5 T-
-    add_row([(6, -1.0), (0, -3.0)], 0.0)      # Z- >= -3 T-
-    # horizontal work >= d_min
-    add_row([(3, -1.0), (4, -1.0), (5, -1.0)], -float(d_min))
-    # peak constraints
+    add_row([(7, 1.0), (2, -6.0)], 0.0)
+    add_row([(7, -1.0), (2, 0.5)], 0.0)
+    add_row([(6, 1.0), (0, 0.5)], 0.0)
+    add_row([(6, -1.0), (0, -3.0)], 0.0)
+    add_row([(3, -1.0), (4, -1.0), (5, -1.0)], -d_min)
     if cr > 0.0:
         add_row([(7, -1.0)], -cr)
     if dr > 0.0:
         add_row([(6, 1.0)], -dr)
-    # certified power envelope on each branch
-    for (a, c, b) in CERTIFIED_20_PLANES:
-        add_row([(3, a), (6, c), (0, b), (8, -1.0)], 0.0)
-        add_row([(4, a), (1, b), (9, -1.0)], 0.0)
-        add_row([(5, a), (7, c), (2, b), (10, -1.0)], 0.0)
+    for br in (BRANCH_MINUS, BRANCH_ZERO, BRANCH_PLUS):
+        for (a, c, b) in branch_planes[br]:
+            if br == BRANCH_MINUS:
+                add_row([(3, a), (6, c), (0, b), (8, -1.0)], 0.0)
+            elif br == BRANCH_ZERO:
+                add_row([(4, a), (1, b), (9, -1.0)], 0.0)
+            else:
+                add_row([(5, a), (7, c), (2, b), (10, -1.0)], 0.0)
     A_eq = np.zeros((1, nv))
     A_eq[0, 7] = A_eq[0, 6] = 1.0
-    b_eq = [dz]
+    b_eq = np.asarray([dz], dtype=float)
     bounds = [(0, None), (0, None), (0, None),
               (0, None), (0, None), (0, None),
               (None, 0.0), (0.0, None),
               (0.0, None), (0.0, None), (0.0, None)]
     res = linprog(obj, A_ub=np.asarray(A_ub), b_ub=np.asarray(b_ub),
-                  A_eq=A_eq, b_eq=np.asarray(b_eq), bounds=bounds,
-                  method="highs")
+                  A_eq=A_eq, b_eq=b_eq, bounds=bounds, method="highs")
     if not res.success:
-        val = _planes_arc_lb(d_min, dz, W)
+        # Admissible fallback: the 20-plane path-independent envelope.
+        val = float(_planes_arc_lb(d_min, dz, W))
     else:
-        val = float(res.fun) - 1e-4 if float(res.fun) > 1e-4 else 0.0
-    _LP_CUT_CACHE[key] = val
+        fun = float(res.fun)
+        guard = 1e-7 * max(1.0, abs(fun)) + 1e-4
+        val = max(0.0, fun - guard) if fun > guard else 0.0
+    _LP_CACHE[key] = val
     return val
+
+def arc_lb_branch_lp(d: float, dz: float, W: float,
+                     branch_planes: Optional[Dict[int, List[Tuple[float, float, float]]]] = None) -> float:
+    """Path-independent W-adaptive branch LP lower bound (d = horizontal lower bound)."""
+    return _branch_lp_certified(d, dz, W, 0.0, 0.0, branch_planes)
+
+def arc_lb_branch_cut(d_min: float, dz: float, W: float,
+                      climb_req: float = 0.0, descent_req: float = 0.0) -> float:
+    """Obstacle-aware branch LP lower bound with mandatory peak climb/descent."""
+    return _branch_lp_certified(d_min, dz, W, climb_req, descent_req)
+
+def universal_arc_lb_base(d_xy: float, dz: float, W: float) -> float:
+    """Obstacle-blind W-adaptive certified affine lower bound for universal paths."""
+    return _branch_lp_certified(max(0.0, float(d_xy)), float(dz), W, 0.0, 0.0)
 
 
 def _best_vertical_speed(W: float, sign: int) -> float:
@@ -611,8 +626,9 @@ def _planes_arc_lb(L_h: float, H_z: float, W: Optional[float] = None) -> float:
     # 在其上求极小所得能量下界恒 <= 真实时间域极小, 保证下界绝对有效不虚高, 同时锁定基准数值精确闭环.
     vz_lim = max(vz_climb, vz_desc)
     T_min = max(L_h / vh_max if L_h > 1e-12 else 0.0,
-                abs(H_z) / vz_lim if abs(H_z) > 1e-12 else 0.0,
-                1e-6)
+                abs(H_z) / vz_lim if abs(H_z) > 1e-12 else 0.0)
+    if T_min <= 0.0:
+        return 0.0
     const = [a * L_h + c * H_z for (a, c, _b) in CERTIFIED_20_PLANES]
     betas = [b for (_a, _c, b) in CERTIFIED_20_PLANES]
 
@@ -763,8 +779,8 @@ class TangentOracle3D:
         即: 每个航段上的每个点都满足 "水平距离 ≥ d_safe 或 高度 ≥ H_k + h_safe"。
         z(t) 沿线段线性, 窗口最小值在窗口端点。
         [修正] 旧版仅使用原始足迹, 漏判贴楼 (0 < 水平距离 < d_safe) 且低于屋顶的直飞段。"""
-        cache_key = (round(float(p1[0]), 2), round(float(p1[1]), 2), round(float(p1[2]), 2),
-                     round(float(p2[0]), 2), round(float(p2[1]), 2), round(float(p2[2]), 2))
+        cache_key = (float(p1[0]), float(p1[1]), float(p1[2]),
+                     float(p2[0]), float(p2[1]), float(p2[2]))
         if cache_key in self._los_cache:
             return self._los_cache[cache_key]
 
@@ -789,49 +805,106 @@ class TangentOracle3D:
         self._los_cache[cache_key] = res
         return res
 
-    def _obstacle_geodesic(self, p1, p2, idx: int) -> float:
-        """Shortest horizontal path from p1 to p2 outside inflated footprint idx."""
-        key = (int(idx), round(float(p1[0]), 2), round(float(p1[1]), 2),
-               round(float(p2[0]), 2), round(float(p2[1]), 2))
-        cache = getattr(self, "_obs_geo_cache", None)
+    def _universal_poly(self, idx: int) -> Polygon:
+        """Polygonal footprint contained in the model's Euclidean d_safe offset.
+
+        The planner's mitre buffer is an outer approximation used for
+        feasibility.  For the universal lower bound the raw solid footprint is
+        an admissible inner set: entering it implies lateral distance zero
+        (< d_safe), so the clearance disjunction forces roof clearance, while
+        the geodesic outside the raw footprint is a valid lower bound for any
+        laterally clear path.  Using the raw footprint also keeps the
+        visibility graph small and exact.
+        """
+        return self._raw_polys[idx]
+
+    def _universal_blockers(self, p1, p2) -> List[int]:
+        """Building indices whose inner footprint intersects the straight transit."""
+        key = (float(p1[0]), float(p1[1]), float(p1[2]),
+               float(p2[0]), float(p2[1]), float(p2[2]))
+        cache = getattr(self, "_univ_blk_cache", None)
         if cache is None:
             cache = {}
-            self._obs_geo_cache = cache
+            self._univ_blk_cache = cache
         hit = cache.get(key)
         if hit is not None:
             return hit
-        poly = self._infl_poly(int(idx))
+        a2, b2 = (p1[0], p1[1]), (p2[0], p2[1])
+        z0, z1 = float(p1[2]), float(p2[2])
+        tree = self._infl_tree_lazy()
+        cand = tree.query(LineString([a2, b2])) if tree is not None else range(len(self.b))
+        pa, pb = Point(a2), Point(b2)
+        d_safe = float(self.safety_margin_2d)
+        out: List[int] = []
+        for k in cand:
+            ki = int(k)
+            raw = self._universal_poly(ki)
+            forced = (d_safe > 0.0 and
+                      (raw.distance(pa) < d_safe - 1e-6 or
+                       raw.distance(pb) < d_safe - 1e-6))
+            if forced:
+                out.append(ki)
+                continue
+            wins = _seg_poly_t_windows(a2, b2, raw)
+            if not wins:
+                continue
+            thresh = float(self.b[ki]["h"]) + self.h_safe
+            for (t0, t1) in wins:
+                zmin = min(z0 + t0 * (z1 - z0), z0 + t1 * (z1 - z0))
+                if zmin < thresh - 1e-9:
+                    out.append(ki)
+                    break
+        cache[key] = out
+        return out
+
+    def _geodesic_outside_union(self, p1, p2, polys: List[Polygon]) -> float:
+        """Shortest horizontal path from p1 to p2 outside the interiors of polys."""
         a2 = (float(p1[0]), float(p1[1]))
         b2 = (float(p2[0]), float(p2[1]))
-        pa, pb = Point(a2), Point(b2)
-        if poly.contains(pa) or poly.contains(pb):
-            cache[key] = math.inf
-            return math.inf
         direct = math.hypot(b2[0] - a2[0], b2[1] - a2[1])
-        shrunk = getattr(self, "_obs_shrunk", None)
-        if shrunk is None:
-            shrunk = {}
-            self._obs_shrunk = shrunk
-        sp = shrunk.get(int(idx))
-        if sp is None:
-            sp = poly.buffer(-1e-7)
-            shrunk[int(idx)] = sp
-        if sp.is_empty or not LineString([a2, b2]).intersects(sp):
-            cache[key] = direct
+        if not polys:
             return direct
-        coords = list(poly.exterior.coords)
-        if len(coords) >= 2 and coords[0] == coords[-1]:
-            coords = coords[:-1]
-        nodes = [a2, b2] + [(float(x), float(y)) for x, y in coords]
+        U = unary_union(polys)
+        if U.geom_type == "Polygon":
+            comps = [U]
+        elif U.geom_type == "MultiPolygon":
+            comps = list(U.geoms)
+        else:
+            comps = [g for g in getattr(U, "geoms", ()) if g.geom_type == "Polygon"]
+        if not comps:
+            return direct
+        pa, pb = Point(a2), Point(b2)
+        if any(c.contains(pa) or c.contains(pb) for c in comps):
+            return math.inf
+        nodes = [a2, b2]
+        for c in comps:
+            for ring in [c.exterior] + list(c.interiors):
+                coords = list(ring.coords)
+                if len(coords) >= 2 and coords[0] == coords[-1]:
+                    coords = coords[:-1]
+                nodes.extend((float(x), float(y)) for x, y in coords)
+        uniq = []
+        seen = set()
+        for x, y in nodes:
+            if (x, y) not in seen:
+                seen.add((x, y))
+                uniq.append((x, y))
+        nodes = uniq
+        shrunk_comps = [c.buffer(-1e-7) for c in comps]
+        shrunk_comps = [s for s in shrunk_comps if not s.is_empty]
+        if not shrunk_comps:
+            return direct
+        shrunk_union = unary_union(shrunk_comps)
+        prep_shrunk = prep(shrunk_union)
+        seg_direct = LineString([a2, b2])
+        if not (prep_shrunk.crosses(seg_direct) or prep_shrunk.within(seg_direct)):
+            return direct
         m = len(nodes)
-        # visibility graph + Dijkstra
-        import heapq as _hq
         dist = [math.inf] * m
         dist[0] = 0.0
         pq = [(0.0, 0)]
-        vis_cache = {}
         while pq:
-            du, u = _hq.heappop(pq)
+            du, u = heapq.heappop(pq)
             if du > dist[u] + 1e-12:
                 continue
             if u == 1:
@@ -842,58 +915,125 @@ class TangentOracle3D:
                     continue
                 xv, yv = nodes[v]
                 w = math.hypot(xv - xu, yv - yu)
-                if du + w >= dist[v] - 1e-12:
-                    continue
-                # check segment does not enter strict interior
-                seg = LineString([(xu, yu), (xv, yv)])
-                if seg.intersects(sp):
-                    continue
                 nd = du + w
-                if nd < dist[v] - 1e-12:
-                    dist[v] = nd
-                    _hq.heappush(pq, (nd, v))
-        cache[key] = float(dist[1])
-        return float(dist[1])
+                if nd >= dist[v] - 1e-12:
+                    continue
+                seg = LineString([(xu, yu), (xv, yv)])
+                if prep_shrunk.crosses(seg) or prep_shrunk.within(seg):
+                    continue
+                dist[v] = nd
+                heapq.heappush(pq, (nd, v))
+        d = float(dist[1])
+        if not math.isfinite(d):
+            return math.inf
+        # conservative downward rounding guard for the path-length arithmetic
+        return max(0.0, d - 1e-8 * max(1.0, d))
+
+    def _obstacle_geodesic(self, p1, p2, idx: int) -> float:
+        """Shortest horizontal path outside the inner footprint of building idx."""
+        return self._geodesic_outside_union(p1, p2, [self._universal_poly(int(idx))])
+
+    def _universal_spec(self, p1, p2):
+        """Per-arc obstacle geometry for single-obstacle and height-threshold cuts."""
+        key = (float(p1[0]), float(p1[1]), float(p1[2]),
+               float(p2[0]), float(p2[1]), float(p2[2]))
+        cache = getattr(self, "_univ_spec_cache", None)
+        if cache is None:
+            cache = {}
+            self._univ_spec_cache = cache
+        hit = cache.get(key)
+        if hit is not None:
+            return hit
+        z0, z1 = float(p1[2]), float(p2[2])
+        blockers = self._universal_blockers(p1, p2)
+        polys = {idx: self._universal_poly(idx) for idx in blockers}
+        pa, pb = Point(float(p1[0]), float(p1[1])), Point(float(p2[0]), float(p2[1]))
+        d_safe = float(self.safety_margin_2d)
+        items = []
+        forced_H = []
+        for idx in blockers:
+            H = float(self.b[idx]["h"]) + self.h_safe
+            raw = polys[idx]
+            forced = (d_safe > 0.0 and
+                      (raw.distance(pa) < d_safe - 1e-6 or
+                       raw.distance(pb) < d_safe - 1e-6))
+            if forced:
+                forced_H.append(H)
+                d_lat = math.inf
+            else:
+                d_lat = self._geodesic_outside_union(p1, p2, [raw])
+            items.append((idx, H, d_lat, forced))
+        thresholds = []
+        h_forced = max(forced_H) if forced_H else None
+        non_forced = [(idx, H) for idx, H, _dl, forced in items if not forced]
+        if blockers:
+            d_all = (self._geodesic_outside_union(
+                p1, p2, [polys[idx] for idx, _H in non_forced])
+                if non_forced else math.hypot(float(p2[0]) - float(p1[0]),
+                                              float(p2[1]) - float(p1[1])))
+            thresholds.append((None, d_all, h_forced))
+        crit = sorted({H for idx, H, _dl, forced in items if not forced}
+                      | ({h_forced} if h_forced is not None else set()))
+        for h in crit:
+            lat_polys = [polys[idx] for idx, H in non_forced if H > h + 1e-12]
+            d_u = (self._geodesic_outside_union(p1, p2, lat_polys)
+                   if lat_polys else math.hypot(float(p2[0]) - float(p1[0]),
+                                                float(p2[1]) - float(p1[1])))
+            over = [H for _idx, H in non_forced if H <= h + 1e-12]
+            if h_forced is not None:
+                over.append(h_forced)
+            thresholds.append((h, d_u, max(over) if over else None))
+        spec = (items, thresholds)
+        cache[key] = spec
+        return spec
 
     def obstacle_branch_lb(self, p1, p2, W: float) -> float:
-        """Obstacle-disjunctive (two-branch cut) lower bound on arc flight energy.
+        """Universal continuous-path lower bound on arc flight energy.
 
-        For every blocking inflated footprint b, every feasible trajectory is
-        in at least one of two branches: (L) stays outside b's inflated
-        footprint, or (O) enters it and must reach roof clearance
-        ``H_b = z_b + h_safe``.  Each branch is lower bounded by a certified
-        time-allocation LP with the 20-plane power envelope.  The maximum over
-        blocking buildings is valid (no summation across obstacles).
+        Two valid layers are combined by taking their maximum:
+        (i) the single-obstacle disjunction (stay outside each inner footprint
+            or reach its roof clearance), and
+        (ii) the height-threshold disjunction: for each roof height h, avoid
+            the union of footprints above h and reach the maximum roof height
+            at or below h; the minimum over h is valid for every trajectory.
+        Every LP uses the W-adaptive interval-certified branch envelope.
         """
         d_xy = math.hypot(float(p2[0]) - float(p1[0]),
                           float(p2[1]) - float(p1[1]))
         dz = float(p2[2]) - float(p1[2])
-        base = float(_planes_arc_lb(d_xy, dz, W))
+        z0, z1 = float(p1[2]), float(p2[2])
+        base = float(universal_arc_lb_base(d_xy, dz, W))
+        if d_xy < 1e-9 or self.safety_margin_2d <= 0.0:
+            # No horizontal transit (terminal vertical segments are exempt), or
+            # lateral clearance is vacuous when d_safe = 0; obstacle cuts do not apply.
+            return base
         try:
-            blocked, blockers = self.check_los_obstruction(p1, p2)
+            items, thresholds = self._universal_spec(p1, p2)
         except Exception:
             return base
-        if not blocked:
-            return base
         lb = base
-        idmap = getattr(self, "_obs_idmap", None)
-        if idmap is None:
-            idmap = {id(bd): k for k, bd in enumerate(self.b)}
-            self._obs_idmap = idmap
-        for bd in blockers:
-            idx = idmap.get(id(bd))
-            if idx is None:
-                continue
-            H = float(bd["h"]) + float(self.h_safe)
-            d_lat = self._obstacle_geodesic(p1, p2, idx)
-            lb_lat = (float(arc_lb_branch_cut(d_lat, dz, W))
-                      if math.isfinite(d_lat) else math.inf)
-            cr = max(0.0, H - float(p1[2]))
-            dr = max(0.0, H - float(p2[2]))
-            lb_over = float(arc_lb_branch_cut(d_xy, dz, W, cr, dr))
-            lb_b = min(lb_lat, lb_over)
+        for _idx, H, d_lat, _forced in items:
+            if math.isfinite(d_lat):
+                ll = float(_branch_lp_certified(d_lat, dz, W))
+            else:
+                ll = math.inf
+            cr = max(0.0, H - z0)
+            dr = max(0.0, H - z1)
+            lo = float(_branch_lp_certified(d_xy, dz, W, cr, dr))
+            lb_b = min(ll, lo)
             if lb_b > lb:
                 lb = lb_b
+        thr_min = math.inf
+        for _h, d_union, over_H in thresholds:
+            if not math.isfinite(d_union):
+                continue
+            cr = max(0.0, over_H - z0) if over_H is not None else 0.0
+            dr = max(0.0, over_H - z1) if over_H is not None else 0.0
+            q = float(_branch_lp_certified(d_union, dz, W, cr, dr))
+            if q < thr_min:
+                thr_min = q
+        if math.isfinite(thr_min) and thr_min > lb:
+            lb = thr_min
         return float(lb)
 
     # ------------------------------------------------------------- Bypass

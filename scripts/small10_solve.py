@@ -16,17 +16,16 @@ BUDGET_S = 120.0
 
 
 def main():
-    # 1) 张量 (11×11×21, 秒级)
-    for ab, city in CITIES.items():
-        data = json.loads((E.GIS / f"{city}_10nodes.json").read_text(encoding="utf-8"))
-        T = G.build_physical_tensor(city, use_optimal_speed=True, n_nodes=10)
-        print(f"online grid {ab}_10: shape={T.shape}", flush=True)
-
-    # 2) 我方求解: K 上限=2 (K_OVERRIDE), 与 bench_gurobi --fleet 2 完全同一可行集
+    # 1) 我方求解: K 上限=2 (K_OVERRIDE), 与 bench_gurobi --fleet 2 完全同一可行集
     E.K_OVERRIDE = 2
     out = {}
     for ab in CITIES:
-        arms, eng, times, _ = E.solve_leg(ab, 10, budget=BUDGET_S, tag="small10")
+        # Build the deterministic in-memory 11x11x21 online grid once and pass it
+        # to solve_leg (no offline tensor is written or read).
+        _city, _cust, T, _K = E.load_instance(ab, 10)
+        print(f"online grid {ab}_10: shape={T.shape}", flush=True)
+        arms, eng, times, _ = E.solve_leg(ab, 10, budget=BUDGET_S, tensor=T,
+                                          tag="small10")
         routes = eng.routes_payload()
         out[f"{ab}_10"] = {
             "arms": arms,

@@ -2,19 +2,19 @@
   "legs": {
     "sg_60": {
       "S1": 849.4601,
-      "S2": 1442.801
+      "S2": 1095.357
     }
   },
   "route_stats": {
     "sg_60": {
       "routes_n": 5,
-      "S2_over_Emax": 1,
+      "S2_over_Emax": 0,
       "S2_over_500kJ": 0,
-      "S2_route_max_kJ": 405.98,
+      "S2_route_max_kJ": 314.64,
       "S1_over_Emax": 0
     }
   },
   "S3_univ_UB": {
-    "sg_60": 1049.1324
+    "sg_60": 951.7328
   }
 }

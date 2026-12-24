@@ -1,0 +1,110 @@
+{
+  "journal": "EJOR",
+  "article_type": "Research paper",
+  "date": "December 25, 2026",
+  "title": "Certified Energy Routing of Urban Drone Delivery Fleets in Three-Dimensional Airspace: A Branch-and-Price Framework with an Online Trajectory Oracle",
+  "authors": [
+    {
+      "name": "Zhiqiang Zhang",
+      "affiliation_keys": [
+        "a"
+      ],
+      "corresponding": false
+    },
+    {
+      "name": "Yucong Hu",
+      "affiliation_keys": [
+        "a"
+      ],
+      "corresponding": false
+    },
+    {
+      "name": "Xuefeng Jin",
+      "affiliation_keys": [
+        "a"
+      ],
+      "corresponding": false
+    },
+    {
+      "name": "Mingyang Pei",
+      "affiliation_keys": [
+        "a"
+      ],
+      "corresponding": true
+    }
+  ],
+  "affiliations": {
+    "a": "School of Civil Engineering and Transportation, South China University of Technology, Wushan Road 381, Tianhe District, Guangzhou 510641, Guangdong, China"
+  },
+  "corresponding_author": {
+    "name": "Mingyang Pei",
+    "title": "Ph.D.",
+    "email": "mingyang@scut.edu.cn",
+    "orcid": "0000-0003-1598-5765",
+    "address": "School of Civil Engineering and Transportation, South China University of Technology, Wushan Road 381, Tianhe District, Guangzhou 510641, Guangdong, China"
+  },
+  "funding": "This work was supported by the National Natural Science Foundation of China (Grant Nos. 52672387, 52402403); the Fundamental Research Funds for the Central Universities (Grant No. 2026ZYGXZRO06); the Guangdong Basic and Applied Basic Research Foundation (Grant Nos. 2026A1515060014, 2025A1515010544); and the Guangdong Office of Philosophy and Social Science (Grant No. GD25YGG19).",
+  "competing_interest": "The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.",
+  "credit": {
+    "Zhiqiang Zhang": [
+      "Writing - original draft",
+      "Methodology",
+      "Software",
+      "Formal analysis",
+      "Conceptualization"
+    ],
+    "Yucong Hu": [
+      "Software",
+      "Validation",
+      "Data curation",
+      "Investigation"
+    ],
+    "Xuefeng Jin": [
+      "Visualization",
+      "Validation",
+      "Formal analysis"
+    ],
+    "Mingyang Pei": [
+      "Supervision",
+      "Funding acquisition",
+      "Conceptualization",
+      "Writing - review & editing",
+      "Project administration"
+    ]
+  },
+  "data_availability": "Supplementary files S1 (nine benchmark instances), S2 (certified dispatch solutions of every route), S3 (interactive 3D visualizations of all nine certified plans), and S4 (narrated demonstration video, English narration with subtitles) are available in the supplementary repository at https://github.com/wenye9556/aero-gcs-supplementary. Extended notation, the complete aerodynamic calibration table, stage-by-stage solving times, and the compact arc-flow MILP benchmark are provided in the Supplementary Material. Building footprints are derived from OpenStreetMap (Copyright OpenStreetMap contributors, ODbL). The online visibility/height-layer trajectory planner, dual-channel oracle, branch-and-price implementation, geometry-repair audit, verification scripts, the nine benchmark instances, and one-command reproduction scripts for the headline tables are publicly available at https://github.com/wenye9556/Aero-GCS.",
+  "keywords": [
+    "Routing",
+    "Drone logistics",
+    "Energy-aware vehicle routing",
+    "Three-dimensional obstacle avoidance",
+    "Branch-and-price"
+  ],
+  "highlights": [
+    "Height-layered continuous-height oracle prices payload-dependent 3D arcs online.",
+    "Lifted endpoints, critical roof layers and exact PAVA profiles tighten 3D paths.",
+    "All-local threshold and terminal-vertical split LP bound every continuous trajectory.",
+    "Dual-channel oracle yields admissible bounds that tighten lazily.",
+    "Suffix-load dominance proved for 3D costs; exact DP and Gurobi validate small cases."
+  ],
+  "cover_letter": {
+    "problem": "Drone fleet operators cannot certify that a dispatch plan is energy-feasible or near-optimal: every sortie must clear three-dimensional buildings within its battery reserve, energy grows steeply with payload and climb, and prevailing exact routing models price arcs on unobstructed planar networks.",
+    "approach": "We couple a blade-element-momentum energy model with critical roof-clearance layers, buffered visibility raster search, and exact PAVA continuous-height profiles into the Height-Layered Continuous-height Oracle (HLCO), and solve the resulting load-dependent set-partitioning model by branch-and-price with suffix-load dominance, energy pruning, quantized lower bounds, a lazy dual-channel oracle, and a Continuous-path Valid Bound (CVB) valid for every model-feasible continuous trajectory.",
+    "findings": "Across 27 cell-seed runs (three seeds) on nine 59--119-customer instances, the mean certified gap for the planner-cost model falls from 6.36% to 5.16% (worst full-arm gap 9.75%, zero degradations), and independent exact dynamic programs confirm small-instance optima inside the certified intervals. Planar plans underestimate mission energy by 1.28--1.82 times and breach the battery ceiling on 11.1% of sorties; certified plans save 12.5--32.3% of executed energy.",
+    "fit": "The manuscript contributes to EJOR's core remit of exact optimization with provable bounds: validity results for column generation with arc costs from a non-convex physical oracle, valid inequalities over continuous trajectory space, and a reproducible computational study whose certificates are externally checkable.",
+    "originality": "The manuscript is original, has not been published elsewhere, is not under consideration by any other journal, and has no competing interests. All authors have approved the submission."
+  },
+  "supplementary_files": [
+    "supplementary_material.tex",
+    "supplementary_material.pdf"
+  ],
+  "figure_formats": [
+    "pdf",
+    "png",
+    "svg"
+  ],
+  "source_tex": "D:\\project_2_uav_continuous_height\\paper\\manuscript.tex",
+  "output_dir": "D:\\project_2_uav_continuous_height\\EJOR_submission",
+  "journal_profile_overrides": {},
+  "abstract": "Planar arc costs can make an urban drone route look energy-feasible when it is not. We study energy-minimal routing of a multi-rotor fleet in three-dimensional airspace, where arc costs are generated by an online trajectory planner that couples a blade-element-momentum power model with continuous-height obstacle clearance. Arc values are computed online at 21 payload anchors from explicit feasible trajectories and interpolated in between; no offline trajectory table is stored. Branch-and-price solves the resulting set-partitioning model. Pricing remains valid under these costs: suffix-load dominance, energy pruning, and quantized lower bounds extend to load- and altitude-dependent arcs, and cut-aware Farley bounds give anytime global certificates. A dual-channel oracle separates exact trajectory costs from admissible lower bounds and keeps the latter valid under lazy updates. A weight-adaptive interval-certified affine envelope and an obstacle-disjunctive height-threshold cut yield a lower bound for all continuous trajectories allowed by the model, raising the Shenzhen 10-customer bound by 63.6 kJ. On nine instances with 59--119 customers, the mean certified gap for its 21-anchor planner-cost model over 27 runs from three seeds is 6.28\\% (maximum 12.08\\%); independent exact dynamic programs confirm the small-instance optima inside the certified intervals. Planar plans underestimate mission energy by a factor of 1.53--2.17 and breach the battery ceiling on 18.1\\% of sorties; certified plans save 21.0--37.7\\% of executed energy."
+}

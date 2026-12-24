@@ -44,7 +44,7 @@ class OnlineArcOracle:
     def __init__(self, customers: Sequence[dict], buildings: Sequence[dict],
                  use_optimal_speed: bool = True, h_safe: float = 5.0,
                  safety_margin_2d: float = 1.0,
-                 planner_mode: str = "visibility_height",
+                 planner_mode: str = "height_layers",
                  planner_kwargs: Optional[dict] = None):
         self.customers = list(customers)
         self.n = len(self.customers)
@@ -55,7 +55,8 @@ class OnlineArcOracle:
             self.dem[int(c["id"])] = int(round(c.get("demand_kg", 0.0) * 1000.0))
         self.use_optimal_speed = bool(use_optimal_speed)
         self.planner_mode = str(planner_mode)
-        if self.planner_mode not in ("legacy", "visibility_height"):
+        if self.planner_mode not in ("legacy", "visibility_height",
+                                     "height_layers"):
             raise ValueError(f"unknown planner_mode={planner_mode!r}")
         self.oracle = M.TangentOracle3D(list(buildings), h_safe=h_safe,
                                         safety_margin_2d=safety_margin_2d)
@@ -65,10 +66,16 @@ class OnlineArcOracle:
         self._arc_calls = 0
         self._geom_calls = 0
         self._planner = None
-        if self.planner_mode == "visibility_height":
+        if self.planner_mode in ("visibility_height", "height_layers"):
             from .trajectory import VisibilityHeightPlanner
-            kw = (dict(profile_mode="fast", max_layers=1, n_segments=40)
-                  if planner_kwargs is None else dict(planner_kwargs))
+            if planner_kwargs is None:
+                kw = (dict(profile_mode="lp", candidate_mode="height_layers",
+                           lp_top_k=0, n_segments=60)
+                      if self.planner_mode == "height_layers"
+                      else dict(profile_mode="fast", max_layers=1,
+                                n_segments=40))
+            else:
+                kw = dict(planner_kwargs)
             self._planner = VisibilityHeightPlanner(self.oracle, **kw)
             self.planner_kwargs = kw
         else:
@@ -95,7 +102,7 @@ class OnlineArcOracle:
                 stats={"zero_length": True})
             self._traj_cache[key] = res
             return res
-        if self.planner_mode == "visibility_height" and self._planner is not None:
+        if self.planner_mode in ("visibility_height", "height_layers") and self._planner is not None:
             res = self._planner.plan(self.pos[i], self.pos[j], float(qkg),
                                      cache_key=(int(i), int(j)))
         else:
@@ -271,7 +278,9 @@ class OnlineArcOracle:
                    self.planner_mode, pkwargs)
         with ctx.Pool(processes=min(processes, n),
                       initializer=_grid_worker_init, initargs=payload) as pool:
-            rows = pool.map(_grid_worker_row, list(range(n)))
+            # chunksize=1 balances heterogeneous row costs (dense central
+            # corridors vs. short rows) without changing any computed row.
+            rows = pool.map(_grid_worker_row, list(range(n)), chunksize=1)
         return np.stack(rows, axis=0)
 
     @property
@@ -313,11 +322,13 @@ def build_obstacle_lower_bound_grid(customers: Sequence[dict], data: dict,
     """Obstacle-cut certified lower-bound grid valid for all continuous trajectories.
 
     For every arc and payload anchor, the flight lower bound is the
-    obstacle-disjunctive branch LP bound (``TangentOracle3D.obstacle_branch_lb``)
-    using the certified 20-plane BEMT power envelope; the arrival hover term is
-    the same certified hover-slice lower bound as in the path-independent grid.
-    Values are guaranteed pointwise admissible; they are additionally made
-    nondecreasing in payload by cumulative maximum for the engine grid.
+    obstacle-disjunctive and height-threshold branch LP bound
+    (``TangentOracle3D.obstacle_branch_lb``) using the W-adaptive
+    interval-certified branch envelope and inner footprints contained in the
+    true Euclidean d_safe offset; the arrival hover term is the same certified
+    hover-slice lower bound as in the path-independent grid.  Values are
+    guaranteed pointwise admissible; they are additionally made nondecreasing
+    in payload by cumulative maximum for the engine grid.
     """
     n = len(customers)
     pos = [tuple(c["pos"]) for c in customers]
@@ -347,14 +358,15 @@ def build_online_tensor(customers: Sequence[dict], data: dict,
                         q_steps: int = Q_STEPS,
                         processes: Optional[int] = None,
                         use_optimal_speed: bool = True,
-                        planner_mode: str = "visibility_height",
+                        planner_mode: str = "height_layers",
                         planner_kwargs: Optional[dict] = None) -> np.ndarray:
     """Convenience function: build in-memory cost grid from instance dict.
 
-    ``'visibility_height'`` (default) evaluates explicit continuous-height
-    trajectories through :class:`trajectory.VisibilityHeightPlanner` in fast
-    analytic mode; ``planner_mode='legacy'`` reproduces the historical
-    three-branch evaluator for baseline comparisons.
+    ``'height_layers'`` (default) evaluates the critical-height layered
+    planner with exact PAVA continuous-height profiles (all candidates);
+    ``'visibility_height'`` retains the earlier fast/L1 visibility planner and
+    ``planner_mode='legacy'`` reproduces the historical three-branch evaluator
+    for ablation comparisons.
     """
     blds = _clean_buildings(data)
     orc = OnlineArcOracle(customers, blds, use_optimal_speed=use_optimal_speed,
@@ -390,8 +402,12 @@ def _warm_lb_worker_row(i):
             continue
         if planner is not None:
             # Static geometry candidate cache (no energy values returned yet).
-            paths_row[j] = planner._candidate_paths(
-                orc.pos[i], orc.pos[j], cache_key=(i, j))
+            if getattr(planner, "candidate_mode", "legacy") == "height_layers":
+                paths_row[j] = planner._layered_candidates(
+                    orc.pos[i], orc.pos[j], cache_key=(i, j))
+            else:
+                planner._candidate_paths(
+                    orc.pos[i], orc.pos[j], cache_key=(i, j))
         for k, qkg in enumerate(knots):
             W = ENV_CONSTANTS["W_min"] + float(qkg) * ENV_CONSTANTS["g"]
             e = orc.arc_energy_q(i, j, float(qkg))
@@ -405,7 +421,7 @@ def build_online_lower_bound_tensor(customers: Sequence[dict], data: dict,
                                     q_steps: int = Q_STEPS,
                                     q_knots: int = 5,
                                     processes: Optional[int] = None,
-                                    planner_mode: str = "visibility_height",
+                                    planner_mode: str = "height_layers",
                                     planner_kwargs: Optional[dict] = None,
                                     return_path_cache: bool = False):
     """Build a valid 21-anchor lower-bound grid from a coarse online warm query.
@@ -420,7 +436,10 @@ def build_online_lower_bound_tensor(customers: Sequence[dict], data: dict,
     costs for columns, incumbents and battery gates are still queried lazily
     by :class:`OracleArcCosts`.
     """
-    if planner_kwargs is None:
+    if planner_kwargs is None and planner_mode == "height_layers":
+        planner_kwargs = dict(profile_mode="lp", candidate_mode="height_layers",
+                              lp_top_k=0, n_segments=60)
+    elif planner_kwargs is None:
         planner_kwargs = dict(profile_mode="fast", max_layers=1,
                               n_segments=40)
     blds = _clean_buildings(data)
@@ -442,8 +461,12 @@ def build_online_lower_bound_tensor(customers: Sequence[dict], data: dict,
                 if j == i:
                     continue
                 if planner is not None:
-                    path_cache[(i, j)] = planner._candidate_paths(
-                        orc.pos[i], orc.pos[j], cache_key=(i, j))
+                    if getattr(planner, "candidate_mode", "legacy") == "height_layers":
+                        path_cache[(i, j)] = planner._layered_candidates(
+                            orc.pos[i], orc.pos[j], cache_key=(i, j))
+                    else:
+                        path_cache[(i, j)] = planner._candidate_paths(
+                            orc.pos[i], orc.pos[j], cache_key=(i, j))
                 for k, qkg in enumerate(knots):
                     W = ENV_CONSTANTS["W_min"] + float(qkg) * ENV_CONSTANTS["g"]
                     e = orc.arc_energy_q(i, j, float(qkg))
@@ -527,10 +550,10 @@ def build_planar_tensor(customers: Sequence[dict], q_steps: int = Q_STEPS) -> np
 def build_lower_bound_grid(customers: Sequence[dict], q_steps: int = Q_STEPS) -> np.ndarray:
     """Path-independent certified lower-bound cost grid (J).
 
-    Uses the certified affine power envelope lower bound depending only on
-    (horizontal Euclidean distance, net altitude change, W) plus the certified
-    hover-energy lower bound.  Valid for arbitrary continuous trajectories;
-    provided as a separate guarantee layer.
+    Uses the W-adaptive interval-certified branch envelope lower bound
+    depending only on (horizontal Euclidean distance, net altitude change, W)
+    plus the certified hover-energy lower bound.  Valid for arbitrary
+    continuous trajectories; provided as a separate guarantee layer.
     """
     n = len(customers)
     pos = [tuple(c["pos"]) for c in customers]
@@ -546,7 +569,8 @@ def build_lower_bound_grid(customers: Sequence[dict], q_steps: int = Q_STEPS) ->
             dz = p2[2] - p1[2]
             for qi, qkg in enumerate(q_grid):
                 W = ENV_CONSTANTS["W_min"] + qkg * ENV_CONSTANTS["g"]
-                e = M._planes_arc_lb(d_xy, dz, min(W, float(ENV_CONSTANTS["W_max"])))
+                e = M.universal_arc_lb_base(
+                    d_xy, dz, min(W, float(ENV_CONSTANTS["W_max"])))
                 if j != 0:
                     e += M.hover_slice_lower_bound(W) * svc[j]
                 T[i, j, qi] = e

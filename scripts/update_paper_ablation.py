@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LOGS = ROOT / "results" / "logs"
 MAN = ROOT / "paper" / "manuscript.tex"
-SUP = ROOT / "paper" / "supplement_S5.tex"
+SUP = ROOT / "paper" / "supplementary_material.tex"
 CELLS = [("sg", 60), ("sz", 60), ("sh", 60),
          ("sg", 90), ("sz", 90), ("sh", 90),
          ("sg", 120), ("sz", 120), ("sh", 120)]

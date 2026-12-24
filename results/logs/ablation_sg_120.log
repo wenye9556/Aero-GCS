@@ -1,6 +1,0 @@
-LEG sg_120  seed=42 M1: LB=1943.97 UB=2061.75 gap=5.71%
-LEG sg_120  seed=42 M2: LB=1943.97 UB=2061.75 gap=5.71%
-LEG sg_120  seed=42 M3: LB=1943.97 UB=2032.48 gap=4.36%
-LEG sg_120  seed=42 M4: LB=1943.97 UB=2032.48 gap=4.36%
-LEG sg_120  seed=42 times: base=2034s cert_post=32s kernel=1001s sites=46 cert_gain=0.00 kJ kernel_gain=29.27 kJ
-saved -> D:\project_2_uav_continuous_height\results\logs\ablation4_post_sg_120.json

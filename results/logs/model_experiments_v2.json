@@ -2,47 +2,56 @@
   "P1": {
     "per_instance": {
       "sg_60": {
-        "full_over_empty_ratio_mean": 1.711991190510051,
+        "full_over_empty_ratio_mean": 1.7153384130912177,
+        "marginal_energy_kJ_mean": 14.228689893286113,
         "mono_violations": 0,
         "arcs": 300
       },
       "sg_90": {
-        "full_over_empty_ratio_mean": 1.7111999486567342,
+        "full_over_empty_ratio_mean": 1.7176818736864587,
+        "marginal_energy_kJ_mean": 14.287195432824337,
         "mono_violations": 0,
         "arcs": 300
       },
       "sg_120": {
-        "full_over_empty_ratio_mean": 1.7057782294025845,
+        "full_over_empty_ratio_mean": 1.7119837748761553,
+        "marginal_energy_kJ_mean": 13.90937962005617,
         "mono_violations": 0,
         "arcs": 300
       },
       "sz_60": {
-        "full_over_empty_ratio_mean": 1.687592522252484,
+        "full_over_empty_ratio_mean": 1.6919952304172765,
+        "marginal_energy_kJ_mean": 16.928107299482782,
         "mono_violations": 0,
         "arcs": 300
       },
       "sz_90": {
-        "full_over_empty_ratio_mean": 1.7040086625748834,
+        "full_over_empty_ratio_mean": 1.7105992408646875,
+        "marginal_energy_kJ_mean": 15.74053161871125,
         "mono_violations": 0,
         "arcs": 300
       },
       "sz_120": {
-        "full_over_empty_ratio_mean": 1.7073931956926867,
+        "full_over_empty_ratio_mean": 1.714211711324018,
+        "marginal_energy_kJ_mean": 17.329991574579978,
         "mono_violations": 0,
         "arcs": 300
       },
       "sh_60": {
-        "full_over_empty_ratio_mean": 1.728064058535117,
+        "full_over_empty_ratio_mean": 1.7377320620197763,
+        "marginal_energy_kJ_mean": 23.11801806216881,
         "mono_violations": 0,
         "arcs": 300
       },
       "sh_90": {
-        "full_over_empty_ratio_mean": 1.7158616592855227,
+        "full_over_empty_ratio_mean": 1.7220805298809023,
+        "marginal_energy_kJ_mean": 20.264606048487565,
         "mono_violations": 0,
         "arcs": 300
       },
       "sh_120": {
-        "full_over_empty_ratio_mean": 1.711242951848261,
+        "full_over_empty_ratio_mean": 1.7189389492933387,
+        "marginal_energy_kJ_mean": 19.67243701221939,
         "mono_violations": 0,
         "arcs": 300
       }
