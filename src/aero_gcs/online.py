@@ -44,7 +44,7 @@ class OnlineArcOracle:
     def __init__(self, customers: Sequence[dict], buildings: Sequence[dict],
                  use_optimal_speed: bool = True, h_safe: float = 5.0,
                  safety_margin_2d: float = 1.0,
-                 planner_mode: str = "height_layers",
+                 planner_mode: str = "visibility_height",
                  planner_kwargs: Optional[dict] = None):
         self.customers = list(customers)
         self.n = len(self.customers)
@@ -278,9 +278,7 @@ class OnlineArcOracle:
                    self.planner_mode, pkwargs)
         with ctx.Pool(processes=min(processes, n),
                       initializer=_grid_worker_init, initargs=payload) as pool:
-            # chunksize=1 balances heterogeneous row costs (dense central
-            # corridors vs. short rows) without changing any computed row.
-            rows = pool.map(_grid_worker_row, list(range(n)), chunksize=1)
+            rows = pool.map(_grid_worker_row, list(range(n)))
         return np.stack(rows, axis=0)
 
     @property
@@ -358,15 +356,14 @@ def build_online_tensor(customers: Sequence[dict], data: dict,
                         q_steps: int = Q_STEPS,
                         processes: Optional[int] = None,
                         use_optimal_speed: bool = True,
-                        planner_mode: str = "height_layers",
+                        planner_mode: str = "visibility_height",
                         planner_kwargs: Optional[dict] = None) -> np.ndarray:
     """Convenience function: build in-memory cost grid from instance dict.
 
-    ``'height_layers'`` (default) evaluates the critical-height layered
-    planner with exact PAVA continuous-height profiles (all candidates);
-    ``'visibility_height'`` retains the earlier fast/L1 visibility planner and
-    ``planner_mode='legacy'`` reproduces the historical three-branch evaluator
-    for ablation comparisons.
+    ``'visibility_height'`` (default) evaluates explicit continuous-height
+    trajectories through :class:`trajectory.VisibilityHeightPlanner` in fast
+    analytic mode; ``planner_mode='legacy'`` reproduces the historical
+    three-branch evaluator for baseline comparisons.
     """
     blds = _clean_buildings(data)
     orc = OnlineArcOracle(customers, blds, use_optimal_speed=use_optimal_speed,
@@ -421,7 +418,7 @@ def build_online_lower_bound_tensor(customers: Sequence[dict], data: dict,
                                     q_steps: int = Q_STEPS,
                                     q_knots: int = 5,
                                     processes: Optional[int] = None,
-                                    planner_mode: str = "height_layers",
+                                    planner_mode: str = "visibility_height",
                                     planner_kwargs: Optional[dict] = None,
                                     return_path_cache: bool = False):
     """Build a valid 21-anchor lower-bound grid from a coarse online warm query.
@@ -436,10 +433,7 @@ def build_online_lower_bound_tensor(customers: Sequence[dict], data: dict,
     costs for columns, incumbents and battery gates are still queried lazily
     by :class:`OracleArcCosts`.
     """
-    if planner_kwargs is None and planner_mode == "height_layers":
-        planner_kwargs = dict(profile_mode="lp", candidate_mode="height_layers",
-                              lp_top_k=0, n_segments=60)
-    elif planner_kwargs is None:
+    if planner_kwargs is None:
         planner_kwargs = dict(profile_mode="fast", max_layers=1,
                               n_segments=40)
     blds = _clean_buildings(data)
@@ -461,12 +455,8 @@ def build_online_lower_bound_tensor(customers: Sequence[dict], data: dict,
                 if j == i:
                     continue
                 if planner is not None:
-                    if getattr(planner, "candidate_mode", "legacy") == "height_layers":
-                        path_cache[(i, j)] = planner._layered_candidates(
-                            orc.pos[i], orc.pos[j], cache_key=(i, j))
-                    else:
-                        path_cache[(i, j)] = planner._candidate_paths(
-                            orc.pos[i], orc.pos[j], cache_key=(i, j))
+                    path_cache[(i, j)] = planner._candidate_paths(
+                        orc.pos[i], orc.pos[j], cache_key=(i, j))
                 for k, qkg in enumerate(knots):
                     W = ENV_CONSTANTS["W_min"] + float(qkg) * ENV_CONSTANTS["g"]
                     e = orc.arc_energy_q(i, j, float(qkg))

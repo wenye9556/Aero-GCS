@@ -9,8 +9,9 @@ obstacle-disjunctive plus height-threshold branch-cut lower bound.  Every
 returned cut bound is checked to be no greater than the lowest planner flight
 energy observed on the same query (a feasible trajectory upper bound).
 
-Route-level: attaches the 10-node exact-optimum validation from
-``results/logs/universal_lb_validation.json``.
+Route-level: preserves the 10-node exact-optimum validation block from the
+canonical ``results/logs/obstacle_cut_ablation.json`` (or from the historical
+``universal_lb_validation.json`` when that legacy file is present).
 """
 import json
 import math
@@ -102,6 +103,18 @@ def main():
             "n_valid": int(sum(r["valid"] for r in rows)),
             "rows": rows,
         }
+    univ_path = LOGS / "universal_lb_validation.json"
+    if univ_path.exists():
+        route_level = json.loads(univ_path.read_text(encoding="utf-8"))
+    else:
+        prev_path = LOGS / "obstacle_cut_ablation.json"
+        if not prev_path.exists():
+            raise RuntimeError("missing route-level validation block: provide "
+                               "universal_lb_validation.json or an existing obstacle_cut_ablation.json")
+        prev = json.loads(prev_path.read_text(encoding="utf-8"))
+        route_level = prev.get("route_level_10node")
+        if route_level is None:
+            raise RuntimeError("existing obstacle_cut_ablation.json has no route_level_10node block")
     out = {
         "protocol": {
             "kind": "obstacle-disjunctive branch-cut lower-bound ablation",
@@ -111,9 +124,7 @@ def main():
             "validity_rule": "affine_lb <= obstacle_cut_lb <= min observed "
                              "planner flight energy",
         },
-        "route_level_10node": json.loads(
-            (LOGS / "universal_lb_validation.json").read_text(
-                encoding="utf-8")),
+        "route_level_10node": route_level,
         "arc_level_60node": {
             "summary": {
                 "n_queries": len(all_gains),

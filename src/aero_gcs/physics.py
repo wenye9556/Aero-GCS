@@ -740,10 +740,18 @@ class TangentOracle3D:
         self._overtop_cache: Dict[Tuple, Any] = {}
         # [性能补丁, 数值语义零改动] 预建 shapely Polygon + STRtree
         # 空间索引与膨胀多边形缓存, 消除逐弧重复 buffer/相交测试的常数开销。
-        from shapely.strtree import STRtree
-        self._raw_polys = [Polygon(bd["poly"]) for bd in self.b]
-        self._raw_tree = STRtree(self._raw_polys)
+        # Geometry is constructed lazily on the first actual geometry query;
+        # instance loading performs no polygon/STRtree precomputation.
+        self._raw_polys: Optional[List[Polygon]] = None
+        self._raw_tree = None
         self._infl_polys: List[Optional[Polygon]] = [None] * len(self.b)
+
+    def _ensure_raw_geom(self) -> None:
+        """Build raw polygons and the spatial index on the first geometry query."""
+        if self._raw_polys is None or self._raw_tree is None:
+            from shapely.strtree import STRtree
+            self._raw_polys = [Polygon(bd["poly"]) for bd in self.b]
+            self._raw_tree = STRtree(self._raw_polys) if self._raw_polys else None
 
     def _infl_poly(self, idx: int) -> Polygon:
         """缓存版 _inflate_poly(poly_i, safety_margin_2d)（确定性同值）。"""
@@ -764,6 +772,7 @@ class TangentOracle3D:
     # ------------------------------------------------------------- LOS
     def _infl_tree_lazy(self):
         """膨胀足迹 (margin = safety_margin_2d) 的空间索引, 惰性构建。"""
+        self._ensure_raw_geom()
         tree = getattr(self, "_infl_tree", None)
         if tree is None:
             from shapely.strtree import STRtree
@@ -779,6 +788,7 @@ class TangentOracle3D:
         即: 每个航段上的每个点都满足 "水平距离 ≥ d_safe 或 高度 ≥ H_k + h_safe"。
         z(t) 沿线段线性, 窗口最小值在窗口端点。
         [修正] 旧版仅使用原始足迹, 漏判贴楼 (0 < 水平距离 < d_safe) 且低于屋顶的直飞段。"""
+        self._ensure_raw_geom()
         cache_key = (float(p1[0]), float(p1[1]), float(p1[2]),
                      float(p2[0]), float(p2[1]), float(p2[2]))
         if cache_key in self._los_cache:
@@ -816,10 +826,12 @@ class TangentOracle3D:
         laterally clear path.  Using the raw footprint also keeps the
         visibility graph small and exact.
         """
+        self._ensure_raw_geom()
         return self._raw_polys[idx]
 
     def _universal_blockers(self, p1, p2) -> List[int]:
         """Building indices whose inner footprint intersects the straight transit."""
+        self._ensure_raw_geom()
         key = (float(p1[0]), float(p1[1]), float(p1[2]),
                float(p2[0]), float(p2[1]), float(p2[2]))
         cache = getattr(self, "_univ_blk_cache", None)
@@ -1038,42 +1050,66 @@ class TangentOracle3D:
 
     # ------------------------------------------------------------- Bypass
     def compute_bypass_tangent(self, p1, p2, return_path: bool = False,
-                               _extra_local=None):
-        """2D 绕行测地长 (膨胀多边形可见图 Dijkstra)。端点 2D 落在任何
-        足迹内时绕行不可行, 返回 +inf (屋顶客户走 Overtop)。
-        若 return_path=True, 返回 (dist, path_coords)。"""
-        cache_key = (round(float(p1[0]), 2), round(float(p1[1]), 2),
-                     round(float(p2[0]), 2), round(float(p2[1]), 2), bool(return_path))
+                               _extra_local=None, active_ids=None):
+        """2D 绕行测地长 (膨胀多边形可见图 Dijkstra)。
+
+        When ``active_ids`` is provided, only the inflated footprints of those
+        building indices block the horizontal path (lifted-endpoint /
+        height-layer semantics).  Endpoints lying inside host buildings that
+        are *not* active remain admissible.  With ``active_ids=None`` the
+        legacy behaviour (all local buildings block; endpoints inside a raw
+        footprint are rejected) is preserved.
+        """
+        self._ensure_raw_geom()
+        a2, b2 = (p1[0], p1[1]), (p2[0], p2[1])
+        active_key = (tuple(sorted(int(i) for i in active_ids))
+                      if active_ids is not None else None)
+        if active_key is not None:
+            cache_key = (float(p1[0]), float(p1[1]),
+                         float(p2[0]), float(p2[1]), bool(return_path),
+                         active_key)
+        else:
+            cache_key = (round(float(p1[0]), 2), round(float(p1[1]), 2),
+                         round(float(p2[0]), 2), round(float(p2[1]), 2),
+                         bool(return_path), "all")
         if cache_key in self._bypass_cache:
             return self._bypass_cache[cache_key]
 
-        a2, b2 = (p1[0], p1[1]), (p2[0], p2[1])
-        for bd in self.b:
-            if _point_in_poly(a2, bd["poly"]) or _point_in_poly(b2, bd["poly"]):
-                res = (math.inf, []) if return_path else math.inf
-                self._bypass_cache[cache_key] = res
-                return res
+        if active_key is None:
+            for bd in self.b:
+                if _point_in_poly(a2, bd["poly"]) or _point_in_poly(b2, bd["poly"]):
+                    res = (math.inf, []) if return_path else math.inf
+                    self._bypass_cache[cache_key] = res
+                    return res
 
-        # 空间剪枝 (Bounding Box Pruning): 仅将起点与终点外扩区域内的局部障碍物纳入 2D 可见图
-        # 防止 300+ 栋楼、3000+ 顶点的全图 O(V^2) 盲目相交导致几何构建卡死
-        min_x = min(a2[0], b2[0]) - 80.0
-        max_x = max(a2[0], b2[0]) + 80.0
-        min_y = min(a2[1], b2[1]) - 80.0
-        max_y = max(a2[1], b2[1]) + 80.0
+        if active_key is not None:
+            local_b = [self.b[int(i)] for i in active_key]
+            local_ids = {id(bd) for bd in local_b}
+            for bd in local_b:
+                if _point_in_poly(a2, bd["poly"]) or _point_in_poly(b2, bd["poly"]):
+                    res = (math.inf, []) if return_path else math.inf
+                    self._bypass_cache[cache_key] = res
+                    return res
+        else:
+            # 空间剪枝 (Bounding Box Pruning): 仅将起点与终点外扩区域内的局部障碍物纳入 2D 可见图
+            min_x = min(a2[0], b2[0]) - 80.0
+            max_x = max(a2[0], b2[0]) + 80.0
+            min_y = min(a2[1], b2[1]) - 80.0
+            max_y = max(a2[1], b2[1]) + 80.0
 
-        def _in_window(bd):
-            poly = bd["poly"]
-            px = [p[0] for p in poly]
-            py = [p[1] for p in poly]
-            return (max(px) >= min_x and min(px) <= max_x
-                    and max(py) >= min_y and min(py) <= max_y)
+            def _in_window(bd):
+                poly = bd["poly"]
+                px = [p[0] for p in poly]
+                py = [p[1] for p in poly]
+                return (max(px) >= min_x and min(px) <= max_x
+                        and max(py) >= min_y and min(py) <= max_y)
 
-        local_b = [bd for bd in self.b if _in_window(bd)]
-        local_ids = {id(bd) for bd in local_b}
-        for bd in (_extra_local or []):
-            if id(bd) not in local_ids:
-                local_b.append(bd)
-                local_ids.add(id(bd))
+            local_b = [bd for bd in self.b if _in_window(bd)]
+            local_ids = {id(bd) for bd in local_b}
+            for bd in (_extra_local or []):
+                if id(bd) not in local_ids:
+                    local_b.append(bd)
+                    local_ids.add(id(bd))
                 
         # 若剪枝后无局部障碍物，则局部极值测地线等价于直飞
         if not local_b:
@@ -1155,7 +1191,7 @@ class TangentOracle3D:
                 b3 = (w2[0] - w1[0], w2[1] - w1[1])
                 s2 = a[0] * b3[1] - a[1] * b3[0]
                 if s2 != 0.0:
-                    dcone[(float(p1[0]), float(p1[1]))] = (a, b3, s2)
+                    dcone[(float(w1[0]), float(w1[1]))] = (a, b3, s2)
             cone_by_comp[ci] = dcone
         node_cone = [cone_by_comp.get(node_comp[ni], {}).get(
             (float(pts[ni, 0]), float(pts[ni, 1]))) for ni in range(Vn)]
@@ -1297,7 +1333,7 @@ class TangentOracle3D:
         # 刮蹭非局部建筑 (母本既有保真度缺口)。逐段对全部建筑膨胀棱柱检测,
         # 发现越窗刮蹭则将该建筑并入局部集重算 (递归, 上限 40 栋/6 轮),
         # 保证返回的测地线全局碰撞自由 —— 与"可行绕行轨迹代价"语义严格一致。
-        if math.isfinite(d_res) and len(path) >= 2:
+        if active_key is None and math.isfinite(d_res) and len(path) >= 2:
             bad = []
             for w1, w2 in zip(path[:-1], path[1:]):
                 seg = LineString([w1, w2])
@@ -1332,6 +1368,8 @@ class TangentOracle3D:
         """翻越剖面的强制总爬升 (垂直总变差下界):
         H_overtop = (Z_peak - z1) + (Z_peak - z2),
         Z_peak = max(H_bar, z1, z2), H_bar = max_{k∈Blockers} (H_k + h_safe)。返回 (H_overtop, H_bar)。"""
+        self._ensure_raw_geom()
+        self._ensure_raw_geom()
         cache_key = (round(float(p1[0]), 2), round(float(p1[1]), 2), round(float(p1[2]), 2),
                      round(float(p2[0]), 2), round(float(p2[1]), 2), round(float(p2[2]), 2))
         if blockers is None and cache_key in self._overtop_cache:

@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this code or the certified instances, please cite the manuscript and this repository."
+title: "Online Trajectory Oracles and Path-Valid Certificates for Energy-Minimal Three-Dimensional Urban Drone Routing"
+type: software
+authors:
+  - family-names: Zhang
+    given-names: Zhiqiang
+  - family-names: Hu
+    given-names: Yucong
+  - family-names: Jin
+    given-names: Xuefeng
+  - family-names: Pei
+    given-names: Mingyang
+    orcid: "https://orcid.org/0000-0003-1598-5765"
+year: 2026
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/wenye9556/Aero-GCS"
+url: "https://github.com/wenye9556/Aero-GCS"
+abstract: >-
+  Code, benchmark instances and canonical online open-interval certificates for
+  energy-minimal three-dimensional urban drone routing with a continuous-height
+  trajectory oracle. Submitted to the European Journal of Operational Research.
+keywords:
+  - Logistics
+  - Energy-aware routing
+  - Continuous-height trajectories
+  - Branch-and-price
+  - Path-valid certificates

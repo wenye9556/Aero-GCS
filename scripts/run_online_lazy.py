@@ -40,14 +40,9 @@ def main() -> None:
     ap.add_argument("--nodes", type=int, required=True, choices=(10, 60, 90, 120))
     ap.add_argument("--budget", type=float, default=None)
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--planner-mode", choices=("height_layers", "visibility_height",
-                                               "legacy"), default="height_layers")
-    ap.add_argument("--profile-mode", choices=("fast", "lp"), default="fast",
-                    help="used only for --planner-mode visibility_height")
-    ap.add_argument("--max-layers", type=int, default=1,
-                    help="used only for --planner-mode visibility_height")
-    ap.add_argument("--n-segments", type=int, default=40,
-                    help="used only for --planner-mode visibility_height")
+    ap.add_argument("--profile-mode", choices=("fast", "lp"), default="fast")
+    ap.add_argument("--max-layers", type=int, default=1)
+    ap.add_argument("--n-segments", type=int, default=40)
     ap.add_argument("--post", action="store_true",
                     help="run certify_post and mono_kernel post-processors")
     ap.add_argument("--K", type=int, default=0, help="fleet size override (0=formula)")
@@ -61,17 +56,11 @@ def main() -> None:
     budget = args.budget if args.budget is not None else default_budget(args.nodes)
     ab = AB[args.city]
     t0 = time.time()
-    if args.planner_mode == "height_layers":
-        pkw = dict(profile_mode="lp", candidate_mode="height_layers",
-                   lp_top_k=0, n_segments=60)
-    elif args.planner_mode == "visibility_height":
-        pkw = dict(profile_mode=args.profile_mode,
-                   max_layers=args.max_layers,
-                   n_segments=args.n_segments)
-    else:
-        pkw = None
     city, cust, orc, K, data = load_online_lazy(
-        ab, args.nodes, planner_mode=args.planner_mode, planner_kwargs=pkw)
+        ab, args.nodes, planner_mode="visibility_height",
+        planner_kwargs=dict(profile_mode=args.profile_mode,
+                            max_layers=args.max_layers,
+                            n_segments=args.n_segments))
     t_load = time.time() - t0
     if args.K > 0:
         K = int(args.K)
@@ -82,20 +71,19 @@ def main() -> None:
         procs = args.grid_procs if args.grid_procs > 0 else None
         lb_tensor, path_cache = build_online_lower_bound_tensor(
             cust, data, q_steps=21, q_knots=args.warm_knots,
-            processes=procs, planner_mode=args.planner_mode,
-            planner_kwargs=pkw,
+            processes=procs, planner_mode="visibility_height",
+            planner_kwargs=dict(profile_mode=args.profile_mode,
+                                max_layers=args.max_layers,
+                                n_segments=args.n_segments),
             return_path_cache=True)
-        pl = getattr(orc, "_planner", None)
-        if pl is not None:
-            if getattr(pl, "candidate_mode", "legacy") == "height_layers":
-                pl._layer_path_cache.update(path_cache)
-            else:
-                pl._path_cache.update(path_cache)
+        if getattr(orc, "_planner", None) is not None:
+            orc._planner._path_cache.update(path_cache)
         t_warm = time.time() - t
         t_load += t_warm
     print(f"lazy oracle loaded in {t_load:.2f}s "
           f"(warm={t_warm:.2f}s, knots={args.warm_knots}, "
-          f"planner={args.planner_mode}, K={K})", flush=True)
+          f"profile={args.profile_mode}, layers={args.max_layers}, K={K})",
+          flush=True)
     t1 = time.time()
     eng = G.BPEngine(None, cust, K=K, oracle=orc, dynamic_payload=True,
                      lb_tensor=lb_tensor,
@@ -124,8 +112,8 @@ def main() -> None:
     out = {
         "city": args.city, "nodes": args.nodes, "seed": args.seed,
         "budget_s": budget, "K": K,
-        "planner_mode": args.planner_mode, "planner_kwargs": pkw,
-        "warm_knots": args.warm_knots,
+        "profile_mode": args.profile_mode, "max_layers": args.max_layers,
+        "n_segments": args.n_segments, "warm_knots": args.warm_knots,
         "warm_time_s": round(t_warm, 2),
         "ub_kJ": ub2 / 1e3, "lb_kJ": lb2 / 1e3, "gap_pct": gap,
         "base_ub_kJ": ub1 / 1e3, "base_lb_kJ": lb1 / 1e3,

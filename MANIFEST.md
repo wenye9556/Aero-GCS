@@ -1,71 +1,119 @@
-# Project file manifest (single canonical copy of every artifact)
+# Project manifest (final online-certificate release)
 
-## Source (`src/aero_gcs/`)
-- `constants.py` — physical, aerodynamic, battery, scenario and fleet constants (SSOT).
-- `physics.py` — BEMT power model, frozen 20-plane affine envelope and W-adaptive interval-certified branch envelope, 3D clearance geometry (`TangentOracle3D`).
-- `trajectory.py` — **height-layered continuous-height trajectory oracle** (`VisibilityHeightPlanner`, `TrajectoryResult`); the default `candidate_mode="height_layers"` mode searches all critical roof layers with lifted endpoints, buffered visibility raster and exact PAVA/T-2 profiles, while retaining legacy direct/tangent/layered candidates and fast analytic profiles for ablation baselines; exact breakpoint clearance validation, explicit 3D polylines/height profiles, and 3D solid-prism validation helper.
-- `layered_paths.py` — **height-layered horizontal path candidates**: clearance rasterization with endpoint-covering ("lifted") footprint exemption, buffered active-cell raster, exact endpoint attachment and strict visibility string-pulling, Numba grid-\(A^*\) kernel.
-- `fast_height.py` — **PAVA/taut-string exact dual solver** for the continuous-height profile LP (machine-precision equivalent to the LP, ~1 ms warm).
-- `certified_bounds.py` — **certified continuous-path lower bounds**: all-local height-threshold disjunction, inward bevel inner footprints, conservative fast geodesic, mandatory terminal vertical decomposition LP.
-- `online.py` — **online arc-energy oracle** (`OnlineArcOracle`; default `height_layers` with exact PAVA/LP profile and all candidates; `visibility_height` and `legacy` retained for ablations; explicit `evaluate_trajectory`), coarse online lower-bound warm cache, in-memory grid builder, matched-hover planar grid, path-independent lower-bound grid. No offline `.npy` tensor is stored or loaded.
-- `height_profile.py` — continuous-height convex problem (`psi**`, clearance LP, endpoint vertical maneuvers, T-2 two-slope physical realization, polyline clearance extraction with boundary-safe windows).
-- `cuts.py` — obstacle/energy-aware entry-arc rounded capacity cuts, parametric min-cut + local-search separation, arc-additive cut penalty matrices, and the SRI-3 cut helpers (exact state-augmented DP in `engine.py`, additive surrogate, admissible relaxation); default-off in the engine.
-- `engine.py` — branch-and-price engine (RMP, pricing DP/A*, frontier Pareto kernel, certificates, LNS/monotone kernel); `OracleArcCosts` implements the dual-channel lazy oracle (exact trajectory costs for columns/UB; admissible floor-anchor lower-bound table for DP/Farley, tightened lazily by queried rows).
-- `paths.py` — canonical project paths.
-- `experiments/runner.py` — experiment driver (`selfcheck/run/ablation/model/p3/p4`).
-- `experiments/figures.py` — paper figure renderer F1–F5 from `results/logs` (writes `paper/figures`); F6 is rendered by `scripts/p6_make_figure.py`.
+Working tree root: `E:\project_2_uav_continuous_height`. The final
+gap-closure and release audit is `docs/audit/gapfix_report.md`. The release is
+maintained in Git; the supplementary gallery/films are published separately at
+<https://wenye9556.github.io/aero-gcs-supplementary/> (local build snapshot in
+`supplementary_site/`, excluded from the main repository).
 
-## Scripts (`scripts/`)
-- `run_single.py` — single-instance online-planner solve (in-memory grid mode).
-- `run_online_lazy.py` — single-instance solve with the lazy dual-channel online trajectory oracle and optional coarse-knot lower-bound warm cache.
-- `run_ablation_all.py` — 9-cell M1–M4 ablation campaign + merge; `--seeds` with `--cells-parallel` builds each cell's deterministic in-memory grid once and solves independent cell/seed tasks in dedicated single-threaded processes without persisting any tensor.
-- `aggregate_replication.py` — aggregate the multi-seed ablation campaign (seeds 42/43/44) into per-cell mean/range replication stats (`results/logs/replication_seeds.json`).
-- `p5_lambda2_channels.py`, `merge_p5.py`, `p3_from_p5.py`, `run_2d_all.py` — matched-hover 2D re-solve, 3D replay/channel decomposition, F1 data.
-- `run_model_all.py` — parallel P1/P2/P5 physics experiments.
-- `run_p6_all.py`, `p6_matched_pair.py`, `p6_matched_summary.py`, `p6_make_figure.py` — matched-pair replays, summary and F6.
-- `bench_gurobi.py`, `small10_solve.py` — commercial-solver comparison protocol on 10/60-node instances.
-- `verify_online_small.py` — independent Held–Karp/subset-DP exact verification that queries the online trajectory oracle directly at realized suffix loads on 10-node instances.
-- `verify_universal_lb.py` — obstacle-blind W-adaptive affine versus obstacle-disjunctive height-threshold cut and strengthened CVB universal lower-bound validation on 10-node instances (floor-anchor interpolation).
-- `run_cut_validation.py` — deterministic SG60 root cut-generation diagnostic (entry-arc and SRI-3 separation, cut-augmented RMP, exact state-augmented pricing).
-- `run_obstacle_cut_ablation.py` — route-level 10-node + arc-level 60-node obstacle-disjunctive height-threshold cut lower-bound ablation.
-- `run_continuous_oracle_validation.py` — validates the height-layered oracle and the new certified continuous-path bound on the deterministic 108-query 60-node sample and the 10-customer route replays (`results/logs/continuous_oracle_validation.json`).
-- `run_model_ablation.py` — route-level obstacle/height-layer model ablation (P0 planar matched-hover vs P2 visibility/height-layer planner on three 60-node cities; optional P1 legacy-branch arm, with arc-level legacy ablation in `planner_ablation.json`).
-- `repair_instance_geometry.py` — deterministic geometry audit/snapping of customers out of solid LOD1 prisms.
-- `planner_ablation.py` — sampled-arc planner component ablation (legacy / fast layers / LP).
-- `fill_tokens.py`, `update_paper_ablation.py`, `update_paper_2d.py`, `update_paper_p6.py` — deterministic paper number back-fill helpers.
-- `finalize_after_runs.py` — downstream orchestration helper.
-- `audit_release.py` — clean-release audit (no offline tensors/temp files, required logs/figures present).
+## Canonical evidence (`results/logs/`)
+- `large_instance_certificates.json` — **single source of truth** for the nine
+  online `open_interval` certificates (SG/SZ/SH × 60/90/120 nodes). Contains
+  LB, UB, gap, route sequences, replay validation, online query/time counts,
+  depth-flow stage values, historical eager baseline and summaries.
+- `continuous_oracle_validation.json` — 108-query 60-node arc study: PAVA height-layer planner
+  feasibility/energy reduction and CVB+ vs earlier cut.
+- `verify_online_{sg,sz,sh}10.json` — Held–Karp exact DP on 10-customer
+  instances (visibility-height fast oracle at realized suffix loads).
+- `gurobi_{sg,sz,sh}_10_600s.json`, `small10_ours.json` — historical 21-anchor
+  SOS2 model Gurobi comparison and our finite-table interval.
+- `planner_ablation.json`, `obstacle_cut_ablation.json` — 108-query sample and
+  earlier cut baseline used by the validation script.
+- `p5_lambda2_channels.json`, `p3_2d3d_{sg,sz,sh}_90.json` — historical
+  planar-vs-3D matched-hover diagnostic (used only in the historical paragraph
+  and F1); not online certificates.
+- `ablation4_post.json`, `ablation4_post_s43.json`, `ablation4_post_s44.json`,
+  `replication_seeds.json` — historical 21-anchor eager planner-cost campaign.
+- `instance_geometry_audit.json` — geometry repair audit.
+- `results/archive/legacy_best_routes.json` — route-only warm-start sequences
+  from the historical campaign; no energies or trajectories are reused.
 
-## Data (`data/instances/`)
-- `{singapore_marinabay,shenzhen_futian,shanghai_lujiazui}_{10,60,90,120}nodes.json` — the 12 benchmark instance files after geometry audit (see `results/logs/instance_geometry_audit.json`).
+Removed during finalization: temporary per-instance merge logs, older route
+archive duplicates, superseded audit working documents, per-cell
+ablation/p5 duplicates, run stdout logs, old p4 energy-channel / p6 matched-pair
+families, old model/physics ablation logs, old 60-node Gurobi logs, superseded
+cut/universal tables not cited by the final paper, caches, LaTeX auxiliaries and
+`_work/`.
 
-## Results (`results/logs/`)
-- Four-arm ablation: `ablation4_post.json` (seed 42), `ablation4_post_s43.json`, `ablation4_post_s44.json`, and the aggregated three-seed summary `replication_seeds.json`.
-- Online exact verification: `verify_online_{sg,sz,sh}10.json`; universal lower-bound validation (obstacle-blind W-adaptive affine and height-threshold obstacle cut): `universal_lb_validation.json`; cut-generation diagnostic: `cut_generation_validation.json`; obstacle-cut arc ablation: `obstacle_cut_ablation.json`; route-level model ablation: `innovation_model_ablation.json`.
-- 2D matched-hover: `p5_lambda2_channels.json`, `p3_2d3d_*.json`.
-- Channel decomposition: `p4_energy_decomposition.json` + `p4_routes/`.
-- Matched pairs: `p6_matched_*.json`, `p6_matched_summary.json`.
-- Physics panels: `model_experiments_v2.json`.
-- Commercial solver: `gurobi_*.json`, `small10_ours.json`.
-- Geometry audit: `instance_geometry_audit.json`.
-- Planner ablation: `planner_ablation.json`.
-- Continuous oracle validation: `continuous_oracle_validation.json` (new height-layered planner vs old planner on 108 queries, new certified bound gaps, 10-customer route replays).
+## Production code (`src/aero_gcs/`, `scripts/`)
+- `online.py` — `OnlineArcOracle`; query-time trajectory synthesis, per-query
+  memoization, lazy geometry. Legacy eager builders are isolated historical
+  baselines and are not called by the production path.
+- `trajectory.py`, `layered_paths.py`, `fast_height.py`, `height_profile.py` —
+  height-layer candidates, PAVA/LP profile solvers, T-2 realization and
+  clearance validation.
+- `certified_bounds.py` — CVB+ continuous-path lower bound (all-local height
+  threshold, bevel inner sets, conservative geodesic, pitch-aware split branch
+  LP with terminal pure-vertical decomposition).
+- `depth_flow_bounds.py` — online ordered depth-flow certificate with 41
+  payload anchors, on-demand analytic W-adaptive branch lower bounds (plus
+  mandatory endpoint clearance-window verticals), certified payload-slope tilted
+  lazy affine-floor underestimators, binary-MILP-separated rounded-capacity cuts,
+  and one lazy CVB+ support-refinement round on empty return arcs and selected
+  support arcs.
+- `engine.py` — branch-and-price engine and dual-channel cost theory.
+- `scripts/certify_large_continuous.py` — canonical nine-instance certificate
+  production; `scripts/make_online_certificate_figure.py` — F7.
+- `scripts/verify_online_small.py`, `run_continuous_oracle_validation.py`,
+  `planner_ablation.py`, `run_obstacle_cut_ablation.py`, `run_online_lazy.py`,
+  `run_single.py`, `run_ablation_all.py`, `aggregate_replication.py`,
+  `p5_lambda2_channels.py`, `run_2d_all.py`, `merge_p5.py`, `p3_from_p5.py` —
+  validation/historical evidence drivers; `scripts/make_hazard_schematics.py`
+  generates the two original hazard schematics.
+- `scripts/audit_release.py` — clean-release + online-compliance + certificate
+  consistency audit; `scripts/check_online_consistency.py` — table/PDF check.
+- `src/aero_gcs/experiments/runner.py` — legacy experiment helpers used only
+  by historical validation drivers; not used by the canonical depth-flow path.
 
-## Paper (`paper/`)
-- `manuscript.tex` / `manuscript.pdf` — main manuscript (EJOR format).
-- `manuscript_zh.tex` / `manuscript_zh.pdf` — complete Chinese version of the manuscript.
-- `supplementary_material.tex` / `supplementary_material.pdf` — Supplementary Material (proofs, verification, tables).
-- `references.bib`.
-- `figures/` — F1–F6, figure1, crash photos.
-- `cover_letter.tex`, `highlights.tex`, `title_page.tex`, `declaration_of_interest.tex`.
+## Manuscript and supplement (`paper/`)
+- `manuscript.tex` / `manuscript.pdf` — 34-page English main manuscript
+  (four groups A–D, 13 theorem statements, 6 tables, 4 figures incl. F7).
+- `manuscript_zh.tex` / `manuscript_zh.pdf` — 34-page Chinese version, synchronized.
+- `supplementary_material.tex` / `supplementary_material.pdf` — 19-page
+  supplement with full proofs (A–D), validation and historical evidence.
+- `references.bib`, `highlights.tex/pdf` (5 items ≤85 chars),
+  `cover_letter.tex/pdf`, `title_page.tex/pdf`,
+  `declaration_of_interest.tex/pdf`.
+- `figures/`: `figure1.png` (scenario), two original author-created hazard
+  schematics `drone_{aaib_london,yancheng_facade}.jpg`,
+  `F1_2d_fatal_failure.{png,svg}` (historical 2D diagnostic),
+  `F7_online_certificates.{png,svg}` (canonical intervals).
 
 ## Submission package (`EJOR_submission/`)
-- `UPLOAD_PACKAGE/00_投稿清单_MANIFEST.md` — numbered upload checklist.
-- `UPLOAD_PACKAGE/01–08` — manuscript, source zip, highlights, cover letter, title page, declaration, figures, supplementary materials.
-- Root copies and `submission_meta.json` for regeneration via the journal-submission-package skill.
+Built with the `journal-submission-package` EJOR profile:
+- `submission_meta.json`, `manuscript.tex/pdf`, `supplementary_material.tex/pdf`,
+  `references.bib`, `Highlights.tex/pdf`, `Cover_Letter.tex/pdf`,
+  `Title_Page.tex/pdf`, `Declaration_of_Interest.tex/pdf`.
+- `UPLOAD_PACKAGE/00_投稿清单_MANIFEST.md`, `01_Manuscript`, `02_Manuscript_LaTeX_Source.zip`,
+  `03_Highlights`, `04_Cover_Letter`, `05_Title_Page_with_Author_Details`,
+  `06_Declaration_of_Competing_Interest`, `07_Figures_for_EM_upload`,
+  `08_Supplementary_Materials` (+ zip).
 
 ## Tests (`tests/`)
-- `test_online_oracle.py`, `test_trajectory.py`, `test_instance_geometry.py`, `test_frontier_kernel.py`, `test_dominance_rounding.py`, `test_exact_pricing_small.py`, `test_height_profile.py`, `test_entry_cuts.py`, `test_layered_paths.py`, `test_fast_height.py`, `test_certified_bounds.py`.
+`test_online_oracle.py`, `test_trajectory.py`, `test_instance_geometry.py`,
+`test_frontier_kernel.py`, `test_dominance_rounding.py`,
+`test_exact_pricing_small.py`, `test_height_profile.py`, `test_entry_cuts.py`,
+`test_layered_paths.py`, `test_fast_height.py`, `test_certified_bounds.py`,
+`test_depth_flow_bounds.py`, `test_online_compliance.py`.
 
-## Documentation (`docs/theory/`)
-- `continuous_height_derivation.md`, `dominance_rounding_proof.md`, `height_profile_notes.md`, `cut_generation_derivations.md`, `continuous_3d_path_oracle.md`.
+## Audit / traceability (`docs/audit/`)
+- `gapfix_report.md` — final gap-closure results, algorithmic changes,
+  verification record and residual limitations.
+- `docs/theory/continuous_3d_path_oracle.md`, `cut_generation_derivations.md`,
+  `dominance_rounding_proof.md` — supporting/derivation notes (older tensor-era
+  details are superseded by the supplement and the four-group statements).
+- `docs/theory/continuous_height_derivation.md` and `height_profile_notes.md`
+  were deleted as superseded (see final report); production docstrings point to
+  the Supplementary Material instead.
+
+## Release hygiene
+- Removed the six unused `p3_2d3d_*_{60,120}.json` logs (only the `_90` cells
+  are used by the paper/F1); removed obsolete scripts that wrote superseded
+  `model_experiments_v2`, `innovation_model_ablation`,
+  `cut_generation_validation` or `universal_lb_validation` logs, and the dead
+  F2–F6 figure module.
+- `supplementary_site/` is a local build snapshot of the separate Pages
+  repository and is gitignored in the main repository; it contains the final
+  EN/ZH 90 s films, rebuilt viewers, S2 dispatch JSON and source build chain.
+- `NOTICE.md`, `CITATION.cff`, `data/README.md` record licence/ODbL scope and
+  citation metadata.

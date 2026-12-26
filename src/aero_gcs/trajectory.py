@@ -327,6 +327,7 @@ def validate_polyline_3d_solid(polyline: Sequence[Sequence[float]],
     from shapely.geometry import LineString, Point
     from . import physics as _M
 
+    oracle._ensure_raw_geom()
     raw_polys = oracle._raw_polys
     tree = oracle._raw_tree
     worst = float("inf")
@@ -408,7 +409,9 @@ class VisibilityHeightPlanner:
                  candidate_mode: str = "legacy",
                  layer_pad: float = 80.0, layer_res_max: float = 10.0,
                  layer_max_layers: Optional[int] = None,
-                 lp_top_k: int = 0, validate_solid: bool = True):
+                 lp_top_k: int = 0, validate_solid: bool = True,
+                 tangent_candidates: bool = False,
+                 tangent_max_caps: Optional[int] = None):
         self.oracle = oracle
         self.n_segments = int(n_segments)
         self.max_layers = int(max_layers)
@@ -426,6 +429,8 @@ class VisibilityHeightPlanner:
         self.layer_max_layers = layer_max_layers
         self.lp_top_k = max(0, int(lp_top_k))  # 0/None: evaluate every candidate
         self.validate_solid = bool(validate_solid)
+        self.tangent_candidates = bool(tangent_candidates)
+        self.tangent_max_caps = tangent_max_caps
         self._path_cache: Dict[Tuple, List[Tuple[str, Tuple[Tuple[float, float], ...]]]] = {}
         self._layer_path_cache: Dict[Tuple, List[Dict[str, Any]]] = {}
         self._clear_cache: Dict[Tuple, HP.ClearanceProfile] = {}
@@ -907,7 +912,7 @@ class VisibilityHeightPlanner:
     def _layered_candidates(self, p1: Sequence[float], p2: Sequence[float],
                             cache_key: Optional[Tuple] = None
                             ) -> List[Dict[str, Any]]:
-        """Cached height-layer candidate metadata for the new planner mode."""
+        """Cached height-layer candidate metadata for the height-layer planner mode."""
         key = cache_key if cache_key is not None else (
             round(float(p1[0]), 3), round(float(p1[1]), 3),
             round(float(p2[0]), 3), round(float(p2[1]), 3))
@@ -919,19 +924,28 @@ class VisibilityHeightPlanner:
             self.oracle, (float(p1[0]), float(p1[1])),
             (float(p2[0]), float(p2[1])),
             pad=self.layer_pad, res_max=self.layer_res_max,
-            max_layers=self.layer_max_layers)
+            max_layers=self.layer_max_layers,
+            tangent=self.tangent_candidates,
+            tangent_max_caps=self.tangent_max_caps)
         out: List[Dict[str, Any]] = []
+        used_names: Dict[str, int] = {}
         for cand in raw:
             cap = cand.get("cap")
-            if cap is None:
-                name = "direct"
+            if cand.get("host_detour"):
+                base_name = "host_detour"
+                branch = "bypass"
+            elif cap is None:
+                base_name = "direct"
                 branch = "direct"
             elif float(cap) <= 0.0:
-                name = "layer_bypass"
+                base_name = "layer_bypass"
                 branch = "bypass"
             else:
-                name = f"layer_cap_{float(cap):g}"
+                base_name = f"layer_cap_{float(cap):g}"
                 branch = "bypass"
+            cnt = used_names.get(base_name, 0)
+            used_names[base_name] = cnt + 1
+            name = base_name if cnt == 0 else f"{base_name}_t{cnt}"
             out.append({"name": name,
                         "path": tuple((float(x), float(y))
                                       for x, y in cand["path"]),

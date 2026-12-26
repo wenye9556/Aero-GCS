@@ -301,7 +301,7 @@ This is a valid relaxation because every plane satisfies
 `P_BEMT(v_h,v_z,W) >= a v_h + c v_z + beta` pointwise on the applicable branch
 and weight cell.  Planes are generated per weight cell `[w_q, w_q+0.5]` and
 branch, with intercepts certified by outward-rounded one-dimensional interval
-branch-and-bound (Theorem S1); monotonicity of `P_BEMT` in `W` makes the cell
+branch-and-bound (Theorem S1.1); monotonicity of `P_BEMT` in `W` makes the cell
 valid.  The LP uses `sum L_r >= d_min` (never equality, because real paths may
 be longer than their displacement lower bound).
 
@@ -323,8 +323,9 @@ Two valid obstacle layers are combined by taking a maximum:
 
 The implementation caches per-arc obstacle geometry (`_universal_spec`), uses
 exact float cache keys, and falls back to the obstacle-blind bound on any LP or
-geometry failure.  Applied to the 10-customer validation
-(`results/logs/universal_lb_validation.json`), the obstacle-cut grid raises the
+geometry failure.  Applied to the 10-customer validation (historical values retained as
+`old_universal_cut_lb_J` in `results/logs/continuous_oracle_validation.json`;
+the old universal validation log was superseded in final cleanup), the obstacle-cut grid raises the
 obstacle-blind W-adaptive bounds from `179.296 / 149.611 / 253.318 kJ` to
 `180.257 / 213.239 / 256.492 kJ` for SG/SZ/SH (gains `0.961 / 63.628 / 3.174 kJ`),
 remaining below the exact planner-model optima `237.575 / 257.313 / 294.674 kJ`

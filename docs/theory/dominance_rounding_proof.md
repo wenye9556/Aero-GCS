@@ -1,8 +1,8 @@
-# Dominance, Energy Pruning, Rounding/Quantization, and Theorem 3 Validity
+# Dominance, Energy Pruning, Rounding/Quantization, and Theorem B4 Validity
 
 > Revision draft for the Aero-GCS manuscript. This note fixes the direction and
 > semantics of payload-dependent labels and proves the chain
-> `suffix dominance -> energy pruning -> floor-quantized lower bound -> ng superset -> Farley/Theorem 3`.
+> `suffix dominance -> energy pruning -> floor-quantized lower bound -> ng superset -> Farley/Theorem B4`.
 > All statements are aligned with `src/aero_gcs/engine.py` (backward `Pricer`,
 > suffix load `g`, suffix-load dominance, fine-grid floor quantization,
 > energy-aware frontier kernel `_kernel_v2` and energy-unaware legacy DP
@@ -26,7 +26,7 @@
   fixed-grid baseline uses piecewise-linear interpolation (`ArcCosts.cost`);
   the dual-channel lazy oracle (`OracleArcCosts`) uses floor-anchor evaluation
   on the lower-bound channel and exact trajectory-oracle queries on the
-  upper-bound channel.  The lazy-tightening lemma (Supplementary Material Lemma 4)
+  upper-bound channel.  The lazy-tightening lemma (Supplementary Material Theorem B3)
   shows that floor-anchor updates preserve admissibility and therefore the
   validity of the Farley/DP bounds.
 - **Monotonicity invariant (M).** For every $(i,j)\in\mathcal{A}$,
@@ -350,9 +350,9 @@ only decrease $\hat\mu$, preserving the inequality. If a recovered DP walk is
 elementary and passes the exact battery check, it is a valid column; if it is
 not, it is discarded and the bound remains unchanged. $\square$
 
-## 6. Updated proof structure for Theorem 3 (decoupling legitimacy)
+## 6. Updated proof structure for Theorem B4 (decoupling legitimacy)
 
-Recall Theorem 3 of the manuscript: for dual multipliers
+Recall Theorem B4 of the manuscript: for dual multipliers
 $(\boldsymbol{\pi}^{(\iota)},\Sigma^{(\iota)})$ recorded at RMP iteration
 $\iota$, the fine-grid re-pricing yields a valid reduced-cost under-estimator
 and the refined bound $LB'$ is a valid global lower bound. The revised proof
@@ -395,8 +395,8 @@ $-10^{-3}$).
    enlarges the walk space, while the fine-grid gate retains every feasible
    route by Lemma 3 and Proposition 1(1), so in both cases the inequality
    holds.
-3. **Farley monotonicity (Theorem 2 / Farley).** For the same snapshot,
-   Theorem 2 (Anytime Farley Dual Bound) states that replacing
+3. **Farley monotonicity (Theorem B2 / Farley).** For the same snapshot,
+   Theorem B2 (Anytime Farley Dual Bound) states that replacing
    $\bar c^{\mathrm{F},(\iota)}$ by any
    $\bar c^{\mathrm{grid}}\le\bar c^{\mathrm{F},(\iota)}$ preserves validity:
    $$LB_{\mathrm{Farley}}^{(\iota)}(\hat\mu^{(\iota)})
@@ -407,7 +407,7 @@ $-10^{-3}$).
      \le Z_{\mathrm{IP}}^{*}.$$
    The first inequality uses $K\ge0$ and monotonicity of
    $t\mapsto\min(0,t)$ together with
-   $\hat\mu^{(\iota)}\le\bar c^{\mathrm{F},(\iota)}$; the second is Theorem 2.
+   $\hat\mu^{(\iota)}\le\bar c^{\mathrm{F},(\iota)}$; the second is Theorem B2.
 4. **Taking maxima over snapshots and tree nodes.** The refined bound
    $$LB'=\max\left\{LB_{\mathrm{tree}},\;
        \max_{\iota'}\left[Z_{\mathrm{RMP}}^{(\iota')}
@@ -427,10 +427,10 @@ $-10^{-3}$).
 6. **Conclusion.** Combining steps 1--5, $\hat\mu^{(\iota)}$ is a legal
    reduced-cost under-estimator, the refined bound is a valid lower bound on
    $Z_{\mathrm{IP}}^{*}$, and the monotone tree envelope remains valid. This
-   is the updated proof of Theorem 3; the role of Lemma 3/Proposition 1 is to
+   is the updated proof of Theorem B4; the role of Lemma 3/Proposition 1 is to
    supply the two inequalities
    $\bar c^{\mathrm{f}}\le\bar c$ and
-   $\hat\mu\le\bar c^{\mathrm{F}}$ that Theorem 3's statement uses.
+   $\hat\mu\le\bar c^{\mathrm{F}}$ that Theorem B4's statement uses.
 
 ## 7. Independent small-instance validation interface
 
@@ -492,7 +492,7 @@ enumeration ($N=4$--$6$).
    $E_i\le E_{\mathrm{usable}}$; any recovered route with exact
    `route_cost > E_usable` must be rejected; any accepted column must satisfy
    exact battery and elementarity.
-6. For Theorem 3, for random snapshots $(\pi,\Sigma)$ compute
+6. For Theorem B4, for random snapshots $(\pi,\Sigma)$ compute
    $\bar c^{\mathrm{F}}$ from the brute-force $\Omega_E$, verify
    $\hat\mu\le\bar c^{\mathrm{F}}$, and verify
    $Z_{\mathrm{RMP}}+K\min(0,\hat\mu)\le Z_{\mathrm{IP}}^*$ on small

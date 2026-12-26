@@ -1,8 +1,8 @@
 {
   "journal": "EJOR",
   "article_type": "Research paper",
-  "date": "December 25, 2026",
-  "title": "Certified Energy Routing of Urban Drone Delivery Fleets in Three-Dimensional Airspace: A Branch-and-Price Framework with an Online Trajectory Oracle",
+  "date": "December 26, 2026",
+  "title": "Online Trajectory Oracles and Path-Valid Certificates for Energy-Minimal Three-Dimensional Urban Drone Routing",
   "authors": [
     {
       "name": "Zhiqiang Zhang",
@@ -72,39 +72,42 @@
       "Project administration"
     ]
   },
-  "data_availability": "Supplementary files S1 (nine benchmark instances), S2 (certified dispatch solutions of every route), S3 (interactive 3D visualizations of all nine certified plans), and S4 (narrated demonstration video, English narration with subtitles) are available in the supplementary repository at https://github.com/wenye9556/aero-gcs-supplementary. Extended notation, the complete aerodynamic calibration table, stage-by-stage solving times, and the compact arc-flow MILP benchmark are provided in the Supplementary Material. Building footprints are derived from OpenStreetMap (Copyright OpenStreetMap contributors, ODbL). The online visibility/height-layer trajectory planner, dual-channel oracle, branch-and-price implementation, geometry-repair audit, verification scripts, the nine benchmark instances, and one-command reproduction scripts for the headline tables are publicly available at https://github.com/wenye9556/Aero-GCS.",
+  "data_availability": "The benchmark instances, repaired geometry, BEMT parameters, implementation of the online oracle, CVB+ and ordered depth-flow certificate, and the canonical certificate JSON underlying the main tables are available in the public project repository at https://github.com/wenye9556/Aero-GCS. Building footprints are derived from OpenStreetMap (Copyright OpenStreetMap contributors, ODbL). Full proofs, interval-certification details and additional validation tables are in the Supplementary Material.",
   "keywords": [
-    "Routing",
-    "Drone logistics",
-    "Energy-aware vehicle routing",
-    "Three-dimensional obstacle avoidance",
-    "Branch-and-price"
+    "Logistics",
+    "Energy-aware routing",
+    "Continuous-height trajectories",
+    "Branch-and-price",
+    "Path-valid certificates"
   ],
   "highlights": [
-    "Height-layered continuous-height oracle prices payload-dependent 3D arcs online.",
-    "Lifted endpoints, critical roof layers and exact PAVA profiles tighten 3D paths.",
-    "All-local threshold and terminal-vertical split LP bound every continuous trajectory.",
-    "Dual-channel oracle yields admissible bounds that tighten lazily.",
-    "Suffix-load dominance proved for 3D costs; exact DP and Gurobi validate small cases."
+    "Genuinely online 3D trajectory oracle: no precomputed table, query-time energies.",
+    "Lazy dual-channel branch-and-price keeps bounds admissible under oracle updates.",
+    "Continuous-path valid bound (CVB+) certifies all model-feasible 3D trajectories.",
+    "Online ordered depth-flow certificate scales certified bounds to large instances.",
+    "Nine 60/90/120-node instances; dynamic programs and Gurobi verify 10-customer cases."
   ],
   "cover_letter": {
-    "problem": "Drone fleet operators cannot certify that a dispatch plan is energy-feasible or near-optimal: every sortie must clear three-dimensional buildings within its battery reserve, energy grows steeply with payload and climb, and prevailing exact routing models price arcs on unobstructed planar networks.",
-    "approach": "We couple a blade-element-momentum energy model with critical roof-clearance layers, buffered visibility raster search, and exact PAVA continuous-height profiles into the Height-Layered Continuous-height Oracle (HLCO), and solve the resulting load-dependent set-partitioning model by branch-and-price with suffix-load dominance, energy pruning, quantized lower bounds, a lazy dual-channel oracle, and a Continuous-path Valid Bound (CVB) valid for every model-feasible continuous trajectory.",
-    "findings": "Across 27 cell-seed runs (three seeds) on nine 59--119-customer instances, the mean certified gap for the planner-cost model falls from 6.36% to 5.16% (worst full-arm gap 9.75%, zero degradations), and independent exact dynamic programs confirm small-instance optima inside the certified intervals. Planar plans underestimate mission energy by 1.28--1.82 times and breach the battery ceiling on 11.1% of sorties; certified plans save 12.5--32.3% of executed energy.",
-    "fit": "The manuscript contributes to EJOR's core remit of exact optimization with provable bounds: validity results for column generation with arc costs from a non-convex physical oracle, valid inequalities over continuous trajectory space, and a reproducible computational study whose certificates are externally checkable.",
-    "originality": "The manuscript is original, has not been published elsewhere, is not under consideration by any other journal, and has no competing interests. All authors have approved the submission."
+    "problem": "A drone fleet operator cannot certify that a dispatch is energy-feasible or near-optimal: every sortie must clear three-dimensional buildings within a tight battery reserve, energy grows steeply with payload and climb, and prevailing exact routing models price arcs on planar networks or on precomputed trajectory tables. A gap for such a table does not bound all continuous trajectories.",
+    "approach": "We couple a blade-element-momentum power model with obstacle clearance into a genuinely online continuous-height trajectory oracle and develop four groups: (i) explicit feasible trajectories and admissible path-independent bounds generated on demand; (ii) an online dual-channel branch-and-price theory under lazy updates; (iii) CVB+, a continuous-path valid bound combining all-local height-threshold disjunctions, inward-bevel inner footprints, conservative geodesics, a pitch-aware split LP and mandatory terminal verticals and endpoint clearance-window cuts; and (iv) an online ordered depth-flow certificate with certified payload-slope tilted affine floors, binary-MILP rounded-capacity cuts, lazy endpoint clearance-window verticals and one CVB+ support-refinement round.",
+    "findings": "On nine 60/90/120-node instances, the online ordered depth-flow certificates give open_interval lower bounds 912.75-1,894.13 kJ and gaps 3.59%-6.07% (mean 4.93%, median 5.15%) for the unrestricted continuous model, with every UB replayed online as an explicit feasible HLCO-TG height-layer dispatch. The historical 21-anchor planner-cost baseline gives 2.70%-11.45% gaps for a finite table and is reported separately. On 108 arc queries, all CVB+ bounds are admissible and mean gap is 5.35% versus 7.27% for the earlier cut (all-layer HLCO-TG mean global gap 4.47%); exact DP and Gurobi validate explicitly limited 10-customer oracle/table modes.",
+    "fit": "The manuscript contributes to EJOR's core remit of exact optimization with provable bounds: validity results for certification with a non-convex online physical oracle, a global continuous-path certificate, a scalable depth-flow certificate, and an externally checkable computational study.",
+    "originality": "The manuscript is original, has not been published elsewhere, and is not under consideration by any other journal. All authors have approved the submission."
   },
   "supplementary_files": [
     "supplementary_material.tex",
     "supplementary_material.pdf"
   ],
   "figure_formats": [
-    "pdf",
     "png",
-    "svg"
+    "svg",
+    "jpg"
   ],
-  "source_tex": "D:\\project_2_uav_continuous_height\\paper\\manuscript.tex",
-  "output_dir": "D:\\project_2_uav_continuous_height\\EJOR_submission",
-  "journal_profile_overrides": {},
-  "abstract": "Planar arc costs can make an urban drone route look energy-feasible when it is not. We study energy-minimal routing of a multi-rotor fleet in three-dimensional airspace, where arc costs are generated by an online trajectory planner that couples a blade-element-momentum power model with continuous-height obstacle clearance. Arc values are computed online at 21 payload anchors from explicit feasible trajectories and interpolated in between; no offline trajectory table is stored. Branch-and-price solves the resulting set-partitioning model. Pricing remains valid under these costs: suffix-load dominance, energy pruning, and quantized lower bounds extend to load- and altitude-dependent arcs, and cut-aware Farley bounds give anytime global certificates. A dual-channel oracle separates exact trajectory costs from admissible lower bounds and keeps the latter valid under lazy updates. A weight-adaptive interval-certified affine envelope and an obstacle-disjunctive height-threshold cut yield a lower bound for all continuous trajectories allowed by the model, raising the Shenzhen 10-customer bound by 63.6 kJ. On nine instances with 59--119 customers, the mean certified gap for its 21-anchor planner-cost model over 27 runs from three seeds is 6.28\\% (maximum 12.08\\%); independent exact dynamic programs confirm the small-instance optima inside the certified intervals. Planar plans underestimate mission energy by a factor of 1.53--2.17 and breach the battery ceiling on 18.1\\% of sorties; certified plans save 21.0--37.7\\% of executed energy."
+  "source_tex": "paper/manuscript.tex",
+  "output_dir": "EJOR_submission",
+  "journal_profile_overrides": {
+    "abstract_max_words": 250,
+    "keywords_max": 5
+  },
+  "abstract": "Energy feasibility is a safety constraint in urban drone delivery: every sortie must clear three-dimensional buildings within a tight battery budget, and arc energies depend on payload and on the continuous trajectory flown. Exact routing models usually price arcs on planar networks or precomputed trajectory tables, so their certificates concern a different cost object. We study energy-minimal routing of a multi-rotor fleet in which arc costs are returned by a genuinely online continuous-height trajectory oracle: each query synthesizes an explicit clearance-valid trajectory from raw geometry and blade-element-momentum physics, without a stored trajectory table. The induced set-partitioning model is solved by branch-and-price. A lazy dual-channel certification scheme separates exact costs from an admissible lower-bound channel, preserves admissibility under lazy updates, and establishes suffix-load dominance, energy pruning, and Farley certificates. A continuous-path valid bound (CVB+) gives a global lower bound for every model-feasible continuous trajectory, not only the planner class; an online ordered depth-flow certificate provides large-instance lower bounds. On nine instances with 60, 90, and 120 nodes (59, 89, and 119 customers), open_interval certificates give lower bounds of 912.75--1,894.13 kJ and gaps of 3.59--6.07% (mean 4.93%). Exact dynamic programming and Gurobi on 10-customer instances validate the visibility-height oracle mode and the 21-anchor planner-cost model; they are not exact certificates for the unrestricted continuous problem. These results make physically faithful energy certification over continuous trajectories attainable at fleet scale."
 }

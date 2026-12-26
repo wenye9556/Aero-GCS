@@ -352,7 +352,7 @@ def test_real_60node_sample_arcs():
             "improvement_pct": improvement,
         })
 
-    # Print comparison table (also captured in docs/theory/height_profile_notes.md)
+    # Print comparison table (also captured in the Supplementary Material)
     print("\nReal 60-node sample arcs (W = {:.3f} N):".format(W))
     print(f"{'arc':>9} {'kind':>8} {'L[m]':>8} {'hmax':>7} "
           f"{'E_cont[J]':>11} {'E_cand[J]':>11} {'impr%':>8}")

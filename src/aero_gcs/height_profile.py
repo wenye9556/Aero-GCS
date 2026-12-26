@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Continuous-height energy-optimal arc profile prototype.
 
-This module implements the continuous-height derivation in
-``docs/theory/continuous_height_derivation.md``:
+This module implements the continuous-height derivation summarised in the
+Supplementary Material (Group A, Theorems A1--A4):
 
 1. Pointwise speed elimination:
    ``psi(r, W) = inf_{vh in U(r)} P(vh, r*vh, W) / vh``
@@ -38,8 +38,8 @@ endpoint altitude.  Restricting the start maneuver to climb-only and the
 end maneuver to descent-only is without loss of generality because the
 clearance constraint is a lower bound (raising the horizontal profile only
 relaxes it) and the horizontal energy depends only on slopes.
-Interior vertical segments are intentionally not allowed; see
-``docs/theory/height_profile_notes.md`` for this modelling limitation.
+Interior vertical segments are intentionally not allowed; see the Supplementary
+Material (Theorem A2 and the PAVA/T-2 profile construction) for this modelling limitation.
 
 All energy computations call the current ``aero_gcs.physics`` BEMT model
 (``gong_power_vec`` / ``evaluate_gong_power``) and therefore stay in sync
@@ -1515,8 +1515,8 @@ class RealizedHeightProfile:
     """A physically realizable piecewise-linear height profile.
 
     The convexified LP solution may contain slopes in the VRS dead zone or
-    on a chord of ``psi**``.  Following the T-2 two-slope construction in
-    ``docs/theory/continuous_height_derivation.md`` each LP segment is
+    on a chord of ``psi**``.  Following the T-2 two-slope construction in the Supplementary Material
+    (Theorem A2), each LP segment is
     replaced by at most two segments with feasible slopes chosen from the
     convex-envelope breakpoints, preserving endpoints, staying above the
     chord (hence above the clearance profile), and preserving the LP energy

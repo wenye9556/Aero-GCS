@@ -284,7 +284,7 @@ def _demands_from(customers: List[dict]) -> np.ndarray:
 def build_physical_tensor(city_key: str, use_optimal_speed: bool,
                           gis_dir: str = GIS_DIR, n_nodes: int = 60,
                           processes=None,
-                          planner_mode: str = "height_layers",
+                          planner_mode: str = "visibility_height",
                           planner_kwargs: Optional[dict] = None) -> np.ndarray:
     """Build an in-memory (N,N,21) arc-energy grid from the online oracle.
 
@@ -2133,8 +2133,15 @@ class BPEngine:
         return out
 
     def _try_update_ub(self, routes: List[List[int]]):
-        assert_partition(routes, self.N, self.K, self.Q, self.demands_g,
-                         costs=self.costs)
+        # Exact battery gate is checked on the exact/upper-bound channel before
+        # the incumbent is considered.  A candidate returned by a relaxed
+        # pricing/pool IP may violate the exact battery ceiling (the lazy
+        # lower-bound channel is deliberately optimistic); rejecting it here
+        # keeps the incumbent feasible instead of aborting the whole solve.
+        assert_partition(routes, self.N, self.K, self.Q, self.demands_g)
+        if any(_exact_route_cost(self.costs, r) > E_MAX_J + 1e-6 for r in routes):
+            self.ub_rejects = int(getattr(self, "ub_rejects", 0)) + 1
+            return
         if self.larr:
             routes = self._larr_routes(routes)
         c = sum(_exact_route_cost(self.costs, r) for r in routes)
@@ -3168,7 +3175,7 @@ class BPEngine:
                 continue
             arc, ok = self._select_branch_arc(pool, lam)
             if not ok:
-                # 定理（见 THEORETICAL_PROOF.md 命题 B-3）：去重初等列池上
+                # 定理（见补充材料定理 B2）：去重初等列池上
                 # λ 分数 ⇒ 必存在分数弧流；若触发本断言说明实现缺陷。
                 raise AssertionError(
                     f"分数 λ 但无分数弧流: frac={frac}, 节点 {self.nodes_total}")

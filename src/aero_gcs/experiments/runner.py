@@ -11,7 +11,7 @@
   python 实验.py p3 --city sg --nodes 120         # P3 平面重解（S1/S2, 需先有平面张量）
   python 实验.py p4                               # P4 四通道能量分解 (悬停+三几何飞行, oracle 重放)
 
-通用配置串（唯一部署形态, 零城市分支, 详见 算法.md）：
+通用配置串（唯一部署形态, 零城市分支, 详见补充材料与论文第 4 节）：
   基础串（四臂共用）: ng_endgame=8; dp_mode=frontier if N>=90 else legacy;
     dp_grid 1020/126; 其余默认 + record_sites=True（被动录制, 零轨迹扰动）
   组件A（后置证书器）: certify_post(cert_grid=1020, window_s=120, max_calls=8)
@@ -44,8 +44,6 @@ GIS = ROOT / "data" / "instances"
 LOGS = ROOT / "results" / "logs"
 
 CITIES = {"sg": "singapore_marinabay", "sz": "shenzhen_futian", "sh": "shanghai_lujiazui"}
-CANONICAL_PLANNER_KW = dict(profile_mode="lp", candidate_mode="height_layers",
-                            lp_top_k=0, n_segments=60)
 _GRID_CACHE = {}
 
 # 组件后置参数（通用: 与城市/规模无关的常数 + 随预算自适应的窗口份额）
@@ -76,7 +74,7 @@ def fleet_k(dem_sum_g: float, n: int) -> int:
     return k_cap + int(np.ceil((n - 60) / 30.0))
 
 
-def load_oracle(ab: str, n: int, planner_mode: str = "height_layers",
+def load_oracle(ab: str, n: int, planner_mode: str = "visibility_height",
                 planner_kwargs: Optional[dict] = None):
     """Load instance geometry and return a fresh online arc oracle (no tensor)."""
     from ..online import OnlineArcOracle, buildings_from_data
@@ -89,7 +87,7 @@ def load_oracle(ab: str, n: int, planner_mode: str = "height_layers",
         planner_kwargs=planner_kwargs), data
 
 
-def load_online_lazy(ab: str, n: int, planner_mode: str = "height_layers",
+def load_online_lazy(ab: str, n: int, planner_mode: str = "visibility_height",
                      planner_kwargs: Optional[dict] = None):
     """Load a lazy-oracle instance bundle without building any cost grid.
 
@@ -97,9 +95,7 @@ def load_online_lazy(ab: str, n: int, planner_mode: str = "height_layers",
     demand by :class:`~aero_gcs.engine.OracleArcCosts`; no ``(n,n,21)``
     trajectory/energy table is constructed in advance.
     """
-    if planner_kwargs is None and planner_mode == "height_layers":
-        planner_kwargs = dict(CANONICAL_PLANNER_KW)
-    elif planner_kwargs is None:
+    if planner_kwargs is None:
         planner_kwargs = dict(profile_mode="fast", max_layers=1,
                               n_segments=40)
     city, cust, oracle, data = load_oracle(
@@ -125,10 +121,8 @@ def load_instance(ab: str, n: int, tensor=None, processes=None,
         if envp > 0:
             processes = envp
     if planner_mode is None:
-        planner_mode = os.environ.get("AERO_PLANNER_MODE", "height_layers")
-    if planner_kwargs is None and planner_mode == "height_layers":
-        planner_kwargs = dict(CANONICAL_PLANNER_KW)
-    elif planner_kwargs is None:
+        planner_mode = os.environ.get("AERO_PLANNER_MODE", "visibility_height")
+    if planner_kwargs is None:
         planner_kwargs = dict(profile_mode="fast", max_layers=1, n_segments=40)
     city = CITIES[ab]
     data = json.loads((GIS / f"{city}_{n}nodes.json").read_text(encoding="utf-8"))
@@ -224,18 +218,6 @@ def solve_leg(ab: str, n: int, budget: float, seed: int = 42,
              "cert_anomalies": cert_anom,
              "iters": r1["cg_iterations"]}
     return arms, eng, times, routes_m1
-
-
-def solve_seed_on_tensor(payload):
-    """Multiprocessing worker: solve one seed on a supplied in-memory grid."""
-    ab, n, budget, seed, T = payload
-    try:
-        arms, eng, times, routes_m1 = solve_leg(
-            ab, n, budget, seed, tensor=T, tag=f"shared_grid_s{seed}")
-        return {"seed": int(seed), "arms": arms, "times": times,
-                "routes_M1": routes_m1, "routes_M4": eng.routes_payload()}
-    except Exception as exc:  # keep the pool usable; report failure to parent
-        return {"seed": int(seed), "error": f"{type(exc).__name__}: {exc}"}
 
 
 # ---------- 模式 ----------
@@ -394,7 +376,7 @@ def mode_model(a=None) -> None:
 
 def mode_p3(a) -> None:
     """P3: 平面张量上的通用串重解 (S1) + 3D 真值评估 (S2), 按单元写 p3_2d3d_{city}_{n}.json
-    (并行安全; F1 图由 可视化.py 聚合全部单元文件读取)。"""
+    (并行安全; F1 图由历史脚本聚合全部单元文件读取)。"""
     from ..online import build_planar_tensor, OnlineArcOracle, buildings_from_data
     city, cust, orc, data = load_oracle(a.city, a.nodes)
     Tpl = build_planar_tensor(cust, q_steps=21)   # 2D reference WITH hover
@@ -414,7 +396,7 @@ def mode_p3(a) -> None:
     print(f"P3 {a.city}_{a.nodes}: S1={arms['M4']['ub_kJ']:.2f} S2={s2:.2f}", flush=True)
 
     cell = f"{a.city}_{a.nodes}"
-    p = LOGS / f"p3_2d3d_{a.city}_{a.nodes}.json"     # 按单元写出 (并行安全); F1 聚合读取见 可视化.py
+    p = LOGS / f"p3_2d3d_{a.city}_{a.nodes}.json"     # 按单元写出 (并行安全); F1 聚合读取见 scripts/p3_from_p5.py
     d = {}
     d.setdefault("legs", {})[cell] = {"S1": arms["M4"]["ub_kJ"],
                                       "S2": round(s2, 4)}

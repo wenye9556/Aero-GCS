@@ -79,19 +79,15 @@ margins by the model convention and is separately checked against solid
 prisms.
 
 **Lemma 2 (layer candidate clearance).**  *Every returned layer polyline is
-laterally clear of all active footprints \(T_h\) (up to a visibility-test
-numerical miss that the exact clearance profile must then price as roof
-overflight), and the height profile is feasible for (1).*
+laterally clear of all active footprints \(T_h\), and the height profile is
+feasible for (1).*
 The \(0.75\,\mathrm{res}\) raster buffer implies that an edge between two
 allowed 8-neighbour cell centres cannot intersect an active footprint
 (for diagonal edges, each point is within \(\mathrm{res}/\sqrt2<0.75\,\mathrm{res}\)
-of a centre).  Endpoint attachment and string-pulling test visibility against
-the exact inflated polygons (proper edge crossings plus interior-sample
-parity), and the raw grid path is retained if a shortcut fails.  Every returned
-profile is independently checked against the exact closed clearance profile
-over all inflated footprints, so a missed lateral crossing is either rejected
-or priced as a roof-overflight window by the height profile; the exact
-breakpoint validation checks every breakpoint of both \(z\) and \(h\).
+of a centre).  Endpoint attachment and string-pulling explicitly check exact
+visibility, and the height profile enforces the roof alternative (1) on all
+closed clearance windows; the exact breakpoint validation checks every
+breakpoint of both \(z\) and \(h\).
 
 **Remark (completeness scope).**  The finite candidate family is a
 height-layer family, not a proof of global optimality over all continuous
@@ -106,7 +102,7 @@ On the LP grid \(s_0<\dots<s_N\), the discrete convex problem is
 
 \[
 \min_{z_i\ge l_i}\ \sum_{i=0}^{N-1} d s_i\, \psi^{**}\!\left(\frac{z_{i+1}-z_i}{d s_i}\right)
-+\beta_{\mathrm{up}}(z_0-z_a)+\beta_{\mathrm{dn}}(z_N-z_b),
++\beta_{\mathrm{up}} z_0+\beta_{\mathrm{dn}} z_N,
 \tag{2}
 \]
 with \(l_i=h_i\) internally, \(l_0=\max(h_0,z_a)\),
@@ -114,8 +110,7 @@ with \(l_i=h_i\) internally, \(l_0=\max(h_0,z_a)\),
 problem in a slope price \(p_i\):
 
 \[
-\max\ \beta_{\mathrm{up}}(l_0-z_a)+\beta_{\mathrm{dn}}(l_N-z_b)
-+\sum_i \left[p_i(l_{i+1}-l_i)-d s_i\, f^*(p_i)\right]
+\max\ \sum_i \left[p_i(l_{i+1}-l_i)-d s_i\, f^*(p_i)\right]
 \quad\text{s.t.}\quad \beta_{\mathrm{up}}\ge p_0\ge\dots\ge p_{N-1}\ge-\beta_{\mathrm{dn}}.
 \tag{3}
 \]
@@ -153,7 +148,7 @@ mandatory terminal vertical climb/descent \(V_s,V_e\) (Section 4.2).
 ### 4.1 All-local height-threshold disjunction
 
 Let \(H_F=\max_{b\in\mathcal F}H_b\) (\(-\infty\) if \(\mathcal F=\emptyset\)).
-For each critical height \(h\in\{-\infty\}\cup\{H_b:b\in\mathcal B\}\cup\{H_{\mathcal F}\}\),
+For each critical height \(h\in\{-\infty\}\cup\{H_b:b\in\mathcal B\}\),
 define \(\mathcal B_h=\{b\in\mathcal B\setminus\mathcal F:H_b>h\}\).  Then
 every model-feasible trajectory satisfies
 
@@ -179,7 +174,7 @@ and geodesic distance is monotone under adding avoided obstacles.  The branch
 integrals of \(\tau\) are feasible for the split branch LP, so
 \(E(\tau)\ge Q_{\mathrm{split},h}\ge\min_h Q_{\mathrm{split},h}\).  Taking the
 maximum with the path-independent base bound preserves validity.  The
-threshold reduction uses exactly the same argument as Proposition S1 of the
+threshold reduction uses exactly the same argument as Theorem C3 (Theorem S4.7 in the supplement) of the
 supplement: for any \(S_\tau\) with peak \(h\), \(S_\tau\cup\mathcal F\) is
 contained in the threshold set at \(h\), so the minimum is attained at a
 critical height.
@@ -227,11 +222,10 @@ exploit the lower combined plane.
   **shortening** the path; it never overestimates the true geodesic, so it
   preserves the lower-bound property.  On 25 samples it matched the previous
   exact union-boundary geodesic within \(2.8\times10^{-14}\).
-* Aggregate slope/pitch constraints are **not** imposed in the certified
-  lower-bound LP: the universal trajectory class admits terminal vertical
-  segments with \(v_h=0\), which violate \(Z_+\le\tan(25^\circ)L_+\) when
-  \(L_+=0\); adding such constraints would overestimate the bound on valid
-  trajectories.
+* Slope/pitch constraints are imposed only on the **horizontal transit
+  branches** of the pitch-aware split LP; terminal vertical segments are
+  exempt because they have \(v_h=0\) and would otherwise violate
+  \(Z_+\le\tan(25^\circ)L_+\) when \(L_+=0\).
 * Disjunctive branch-and-bound over avoid/overfly decisions has the same
   fully-expanded bound as the threshold minimum and is slower; it is therefore
   not used.  Expanding to a complete decision tree yields the same bound as the
@@ -244,23 +238,20 @@ exploit the lower combined plane.
 
 * On the deterministic 108-query 60-node arc sample (same queries as
   `planner_ablation.json`), the height-layered planner with PAVA and all
-  candidates reduces feasible energy by a mean **21.79%** (median 0.57%,
-  maximum 94.47%; 54/108 improve by more than 1%), with 108/108 feasible
+  candidates reduces feasible energy by a mean **34.21%** (median 14.97%,
+  maximum 94.69%; 99/108 improve by more than 1%), with 108/108 feasible
   trajectories and solid-prism/clearance validation passing.
-* The new certified bound has mean gap **5.38%** (median 4.56%, maximum
+* The CVB+ bound has mean gap **5.35%** (median 4.42%, maximum
   30.81%), versus mean **7.27%** (max 49.45%) for the old cut; 108/108 rows
-  satisfy `LB <= feasible UB`.
-* Independent load-exact Held--Karp dynamic programs on the three 10-customer
-  instances give optima **190.659 / 229.332 / 273.239 kJ** (SG/SZ/SH); the
-  eager 21-anchor certified intervals [190.632, 190.664], [229.315, 229.338]
-  and [273.202, 273.244] bracket them with gaps **0.017% / 0.010% / 0.015%**.
-  Along these exact-optimal routes, the route-sum of CVB arc bounds is
-  **186.4 / 221.4 / 266.3 kJ**, bracketing the executed route energies within
-  **2.24% / 3.44% / 2.53%**; the fleet-level CVB grid bounds are
-  **180.774 / 215.496 / 258.502 kJ** (gaps 5.2% / 6.0% / 5.4% to the
-  load-exact optima).
+  satisfy `LB <= feasible UB`.  With all-layer HLCO-TG augmentation the mean
+  global gap is **4.47%** (median 2.83%, maximum 26.21%).
+* Re-evaluating the old 10-customer exact-optimal route sequences under the
+  height-layer oracle reduces their energies by **19.25% / 10.27% / 7.61%** (SG/SZ/SH),
+  and the route-sum of the CVB+ arc bounds is **189.40 / 227.70 /
+  266.65 kJ**, bracketing those routes within **1.27% / 1.38% / 2.06%** and
+  remaining below the feasible energies as required.
 * Runtime: PAVA height profiles cost ~1 ms (versus ~60–130 ms for the old LP
-  solver); the source module uses Numba grid-\(A^*\) and Numba visibility
-  kernels, with conservative string-pulling.  The trajectory search and
-  certification are separate: the planner returns feasible trajectories; the
-  certificate is valid for every continuous trajectory in the model.
+  solver); the production module uses a Numba grid-\(A^*\) kernel and exact
+  visibility string-pulling.  The trajectory search and certification are
+  separate: the planner returns feasible trajectories; the certificate is
+  valid for every continuous trajectory in the model.

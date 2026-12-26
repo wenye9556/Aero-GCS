@@ -601,7 +601,9 @@ def layered_path_candidates(oracle: Any, p1xy: Tuple[float, float],
                             pad: float = 80.0,
                             res_max: float = 10.0,
                             max_layers: Optional[int] = None,
-                            use_raster: bool = True
+                            use_raster: bool = True,
+                            tangent: bool = False,
+                            tangent_max_caps: Optional[int] = None,
                             ) -> List[Dict[str, Any]]:
     """Build height-layered horizontal candidate paths for an arc.
 
@@ -624,6 +626,37 @@ def layered_path_candidates(oracle: Any, p1xy: Tuple[float, float],
         return out
     host = _endpoint_hosts(oracle, p1xy, p2xy, local)
     nonhost = [idx for idx in local if idx not in host]
+    seen: Set[Tuple[Tuple[float, float], ...]] = set()
+    # Host-exit detour candidates (only in the tangent-augmented HLCO-TG
+    # mode): a path that leaves an endpoint-covering inflated footprint at a
+    # boundary vertex and proceeds to the other endpoint can descend earlier
+    # than the straight overflight.  Every candidate is priced and validated
+    # by the exact clearance profile and solid-prism checks in the planner.
+    if tangent and host:
+        npts_tot = 0
+        for idx in sorted(host):
+            poly = oracle._infl_poly(int(idx))
+            coords = list(poly.exterior.coords)
+            if len(coords) >= 2 and coords[0] == coords[-1]:
+                coords = coords[:-1]
+            if not coords:
+                continue
+            stride = max(1, len(coords) // 64)
+            for qx, qy in coords[::stride]:
+                qpt = (float(qx), float(qy))
+                if (abs(qpt[0] - p1xy[0]) < 1e-6 and
+                        abs(qpt[1] - p1xy[1]) < 1e-6) or \
+                   (abs(qpt[0] - p2xy[0]) < 1e-6 and
+                        abs(qpt[1] - p2xy[1]) < 1e-6):
+                    continue
+                path = (p1xy, qpt, p2xy)
+                key = tuple((round(x, 3), round(y, 3)) for x, y in path)
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append({"cap": None, "path": path, "active": (),
+                            "host_detour": True})
+                npts_tot += 1
     if not nonhost:
         return out
     # If the straight segment enters no non-host inflated footprint at all,
@@ -667,7 +700,7 @@ def layered_path_candidates(oracle: Any, p1xy: Tuple[float, float],
                              for j in range(k + 1)})
             caps = [caps[i] for i in idxs]
     edges_cache = {idx: _poly_edges(oracle._infl_poly(int(idx))) for idx in nonhost}
-    seen: Set[Tuple[Tuple[float, float], ...]] = set()
+    tan_used = 0
     for cap in caps:
         active = tuple(idx for idx in nonhost
                        if float(oracle.b[idx]["h"]) + float(oracle.h_safe)
@@ -676,16 +709,35 @@ def layered_path_candidates(oracle: Any, p1xy: Tuple[float, float],
         active_edges = [edges_cache[idx] for idx in active]
         cells = _grid_astar(xs, ys, allowed, p1xy, p2xy, res,
                             active_edges=active_edges)
-        if cells is None:
-            continue
-        path = _simplify_and_pull(cells, p1xy, p2xy, active_edges)
-        if path is None:
-            continue
-        key = tuple((round(x, 3), round(y, 3)) for x, y in path)
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append({"cap": float(cap), "path": path, "active": active})
+        raster_ok = False
+        if cells is not None:
+            path = _simplify_and_pull(cells, p1xy, p2xy, active_edges)
+            if path is not None:
+                raster_ok = True
+                key = tuple((round(x, 3), round(y, 3)) for x, y in path)
+                if key not in seen:
+                    seen.add(key)
+                    out.append({"cap": float(cap), "path": path,
+                                "active": active})
+        can_tan = tangent and active and (
+            tangent_max_caps is None or tan_used < int(tangent_max_caps))
+        # Only call the continuous visibility graph when the raster found a
+        # layer path (so the layer is geometrically passable) or when the
+        # active union is small enough to be cheap; otherwise a failed raster
+        # layer would trigger an expensive full-union visibility graph.
+        if can_tan and (raster_ok or len(active) <= 40):
+            tan_used += 1
+            # Continuous visibility-graph geodesic outside the active inflated
+            # footprints; captures narrow passages the buffered raster closes.
+            td, tpath = oracle.compute_bypass_tangent(
+                p1xy, p2xy, return_path=True, active_ids=active)
+            if math.isfinite(td) and tpath and len(tpath) >= 2:
+                tp = tuple((float(x), float(y)) for x, y in tpath)
+                key = tuple((round(x, 3), round(y, 3)) for x, y in tp)
+                if key not in seen:
+                    seen.add(key)
+                    out.append({"cap": float(cap), "path": tp,
+                                "active": active})
     return out
 
 

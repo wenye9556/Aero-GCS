@@ -11,13 +11,23 @@ cut are implemented:
    geodesic outside their union is computed by a conservative vectorized
    visibility graph (missing a crossing can only shorten the path, hence
    preserves the lower-bound property).
-2. **Endpoint vertical decomposition.**  If an endpoint lies strictly inside
-   the true ``d_safe`` offset of a building whose roof clearance exceeds the
-   endpoint altitude, any model-feasible trajectory must first climb/descent
-   vertically (``v_h = 0``) to that clearance before horizontal transit.
-   The branch LP is split into explicit terminal vertical climb/descent
-   variables with their own certified branch epigraph rows plus transit
-   variables, yielding a strictly tighter admissible bound.
+2. **Pitch-aware branch decomposition.**  The time set of any kinematically
+   admissible trajectory is split into pure-vertical sets (``v_h = 0``,
+   priced with ``L = 0``) and horizontal-moving sets (``v_h > 0``).  On the
+   latter the model's climb/descent pitch limits imply
+   ``Z_+^tr <= tan(25 deg) L_+^tr`` and ``-Z_-^tr <= tan(20 deg) L_-^tr``.
+   Pure-vertical sets also carry mandatory terminal climb/descent lower
+   bounds when an endpoint lies inside a building's true ``d_safe`` offset.
+3. **Endpoint clearance-window cuts.**  If a destination endpoint lies in the
+   interior of an inner-bevel footprint ``P_b`` while the origin is outside
+   it, every horizontal transit path ends with a subpath of length at least
+   ``delta_b = dist(p_b, boundary(P_b))`` inside ``P_b``, where ``z >= H_b``.
+   Hence ``Z_s + tan(25 deg) (L - delta_b) >= H_b - z_a``.  Symmetrically, if
+   the origin lies in ``int(P_b)`` while the destination is outside, the
+   departure-window cut is ``-Z_d + tan(20 deg) (L - delta_b) >= H_b - z_b``.
+   When both endpoints lie in the same component the uncapped cut is not used;
+   mandatory terminal vertical maneuvers remain represented by ``V_start`` /
+   ``V_end``.
 
 The returned value is valid for every continuous trajectory allowed by the
 model (terminal vertical segments exempt from lateral/roof margins, VRS-free
@@ -37,6 +47,7 @@ from shapely.geometry import Point
 from shapely.ops import unary_union
 
 from . import physics as M
+from .constants import MAX_CLIMB_ANGLE_DEG, MAX_DESC_ANGLE_DEG
 from .layered_paths import local_building_indices
 
 
@@ -223,10 +234,26 @@ def fast_geodesic_lb(p1: Sequence[float], p2: Sequence[float],
 _SPLIT_LP_CACHE: Dict[Tuple[float, ...], float] = {}
 
 
+_TAN_CLIMB = math.nextafter(math.tan(math.radians(float(MAX_CLIMB_ANGLE_DEG))),
+                            math.inf)
+_TAN_DESC = math.nextafter(math.tan(math.radians(float(MAX_DESC_ANGLE_DEG))),
+                           math.inf)
+
+
 def split_branch_lp(d_min: float, dz: float, W: float,
                     climb_req: float = 0.0, descent_req: float = 0.0,
-                    v_start: float = 0.0, v_end: float = 0.0) -> float:
-    """Certified branch LP lower bound with terminal vertical decomposition."""
+                    v_start: float = 0.0, v_end: float = 0.0,
+                    cuts: Sequence[Tuple[float, float, float]] = (),
+                    desc_cuts: Sequence[Tuple[float, float, float]] = (),
+                    pitch: bool = True) -> float:
+    """Certified pitch-aware branch LP with terminal vertical decomposition.
+
+    ``cuts`` is a sequence of ``(H_b, delta_b, z_a)`` destination-window
+    triples: any trajectory ending inside ``P_b`` with origin outside has
+    ``Z_s + tan(25 deg) (L - delta_b) >= H_b - z_a``.  ``desc_cuts`` is the
+    symmetric departure-window family ``(H_b, delta_b, z_b)`` yielding
+    ``-Z_d + tan(20 deg) (L - delta_b) >= H_b - z_b``.
+    """
     from scipy.optimize import linprog
     d_min = float(d_min)
     dz = float(dz)
@@ -235,10 +262,15 @@ def split_branch_lp(d_min: float, dz: float, W: float,
     dr = max(0.0, float(descent_req))
     vs = max(0.0, float(v_start))
     ve = max(0.0, float(v_end))
-    if vs < 1e-12 and ve < 1e-12:
+    cut_key = tuple(sorted((float(c[0]), float(c[1]), float(c[2]))
+                           for c in cuts))
+    desc_key = tuple(sorted((float(c[0]), float(c[1]), float(c[2]))
+                            for c in desc_cuts))
+    if (not pitch) and not cut_key and not desc_key and vs < 1e-12 and ve < 1e-12:
         return float(M._branch_lp_certified(d_min, dz, W, cr, dr))
     key = (round(d_min, 9), round(dz, 9), round(W, 9), round(cr, 9),
-           round(dr, 9), round(vs, 9), round(ve, 9))
+           round(dr, 9), round(vs, 9), round(ve, 9), bool(pitch),
+           cut_key, desc_key)
     hit = _SPLIT_LP_CACHE.get(key)
     if hit is not None:
         return hit
@@ -279,6 +311,21 @@ def split_branch_lp(d_min: float, dz: float, W: float,
         add([(14, 1.0)], -ve)
     add([(14, 1.0), (15, 0.5)], 0.0)
     add([(14, -1.0), (15, -3.0)], 0.0)
+    if pitch:
+        # Horizontal-moving climb/descent portions obey the pitch limits.
+        # Pure-vertical sets (variables 11/14) have v_h = 0 and are exempt.
+        add([(7, 1.0), (0, -_TAN_CLIMB)], 0.0)
+        add([(6, -1.0), (2, -_TAN_DESC)], 0.0)
+    for (Hb, delta, za) in cut_key:
+        # Zs + tan(25 deg) * (Lp + Lz + Lm - delta) >= Hb - za
+        add([(11, -1.0), (0, -_TAN_CLIMB), (1, -_TAN_CLIMB),
+             (2, -_TAN_CLIMB)],
+            -(float(Hb) - float(za) + _TAN_CLIMB * float(delta)))
+    for (Hb, delta, zb) in desc_key:
+        # Reverse-path depth cut: -Zd + tan(20 deg) * (L - delta) >= Hb - zb
+        add([(14, 1.0), (0, -_TAN_DESC), (1, -_TAN_DESC),
+             (2, -_TAN_DESC)],
+            -(float(Hb) - float(zb) + _TAN_DESC * float(delta)))
     planes = M._BRANCH_ENVELOPE.get_branch_planes(W)
     for (a, c, b) in planes[M.BRANCH_PLUS]:
         add([(0, a), (7, c), (3, b), (8, -1.0)], 0.0)
@@ -314,6 +361,7 @@ def split_branch_lp(d_min: float, dz: float, W: float,
 # ---------------------------------------------------------------------------
 def _bevel_polys(oracle: Any, ids: Sequence[int], margin: float = 0.01
                  ) -> Dict[int, Any]:
+    oracle._ensure_raw_geom()
     cache = getattr(oracle, "_cert_bevel_cache", None)
     if cache is None:
         cache = {}
@@ -337,6 +385,7 @@ def _endpoint_forced_all(oracle: Any, p1: Sequence[float], p2: Sequence[float],
     d_safe = float(oracle.safety_margin_2d)
     if d_safe <= 0.0:
         return []
+    oracle._ensure_raw_geom()
     pa = Point(float(p1[0]), float(p1[1]))
     pb = Point(float(p2[0]), float(p2[1]))
     out = []
@@ -352,14 +401,15 @@ def _arc_plan(oracle: Any, p1: Sequence[float], p2: Sequence[float],
               pad: float = 80.0, margin: float = 0.01
               ) -> Dict[str, Any]:
     """Payload-independent geodesic/threshold geometry for one arc."""
+    oracle._ensure_raw_geom()
     cache = getattr(oracle, "_cert_plan_cache", None)
     if cache is None:
         cache = {}
         oracle._cert_plan_cache = cache
-    key = (round(float(p1[0]), 4), round(float(p1[1]), 4),
-           round(float(p2[0]), 4), round(float(p2[1]), 4),
-           int(max_buildings), round(float(corridor_pad), 3),
-           round(float(pad), 3), round(float(margin), 6))
+    key = (float(p1[0]), float(p1[1]), float(p1[2]),
+           float(p2[0]), float(p2[1]), float(p2[2]),
+           int(max_buildings), float(corridor_pad), float(pad),
+           float(margin))
     hit = cache.get(key)
     if hit is not None:
         return hit
@@ -405,6 +455,40 @@ def _arc_plan(oracle: Any, p1: Sequence[float], p2: Sequence[float],
                 v_start = max(v_start, max(0.0, Hh - float(p1[2])))
             if raw.distance(pb) < d_safe - 1e-4:
                 v_end = max(v_end, max(0.0, Hh - float(p2[2])))
+    # Endpoint clearance-window cuts (destination side).  If p_b lies in the
+    # interior of the inner bevel P_b and p_a lies outside P_b, the final
+    # horizontal subpath inside P_b has length at least
+    # delta_b = dist(p_b, boundary(P_b)); the cut is valid for every path
+    # (including non-simple paths and paths with terminal vertical legs).
+    cuts: List[Tuple[float, float, float]] = []
+    desc_cuts: List[Tuple[float, float, float]] = []
+    if d_safe > 0.0:
+        pa = Point(float(p1[0]), float(p1[1]))
+        pb = Point(float(p2[0]), float(p2[1]))
+        for idx in forced_all:
+            P = polys[int(idx)]
+            try:
+                inside_b = bool(P.contains(pb))
+                inside_a = bool(P.contains(pa))
+            except Exception:
+                continue
+            Hh = float(H[idx])
+            # Destination window: p_b in int(P_b), p_a outside int(P_b).
+            if inside_b and not inside_a:
+                dep = float(P.boundary.distance(pb))
+                if dep > 1e-6 and Hh > float(p1[2]) + 1e-9:
+                    # Outward-safe rounding: delta down, H down, z_a up.
+                    delta_r = max(0.0, math.nextafter(dep, -math.inf))
+                    cuts.append((math.nextafter(Hh, -math.inf), delta_r,
+                                 math.nextafter(float(p1[2]), math.inf)))
+            # Departure window (reverse-path cut): p_a in int(P_b),
+            # p_b outside int(P_b); uses the descent pitch limit.
+            if inside_a and not inside_b:
+                dep = float(P.boundary.distance(pa))
+                if dep > 1e-6 and Hh > float(p2[2]) + 1e-9:
+                    delta_r = max(0.0, math.nextafter(dep, -math.inf))
+                    desc_cuts.append((math.nextafter(Hh, -math.inf), delta_r,
+                                      math.nextafter(float(p2[2]), math.inf)))
     # Threshold rows: avoid all non-forced B (h=-inf) and each critical h.
     geo_cache: Dict[Tuple[int, ...], float] = {}
 
@@ -434,7 +518,7 @@ def _arc_plan(oracle: Any, p1: Sequence[float], p2: Sequence[float],
         rows.append((float(h), d_u, peak))
     plan = {"rows": rows, "v_start": v_start, "v_end": v_end,
             "d_xy": d_xy, "nB": len(nonforced), "nF": len(forced_all),
-            "h_forced": h_forced}
+            "h_forced": h_forced, "cuts": cuts, "desc_cuts": desc_cuts}
     cache[key] = plan
     return plan
 
@@ -443,13 +527,25 @@ def certified_arc_lb(oracle: Any, p1: Sequence[float], p2: Sequence[float],
                      W: float, *, max_buildings: int = 24,
                      corridor_pad: float = 140.0, pad: float = 80.0,
                      margin: float = 0.01,
-                     detail: bool = False) -> Any:
+                     detail: bool = False,
+                     use_old: bool = True) -> Any:
     """Certified continuous-path lower bound for one arc and weight ``W``."""
     d_xy = math.hypot(float(p2[0]) - float(p1[0]),
                       float(p2[1]) - float(p1[1]))
     dz = float(p2[2]) - float(p1[2])
     base = float(M.universal_arc_lb_base(d_xy, dz, W))
-    old = float(oracle.obstacle_branch_lb(p1, p2, W))
+    if d_xy < 1e-9 or float(oracle.safety_margin_2d) <= 0.0:
+        # Pure vertical arc or no lateral clearance requirement: obstacle
+        # cuts are vacuous and terminal vertical legs are exempt from margins.
+        if detail:
+            return {"lb": base, "base": base, "old": base,
+                    "threshold": base, "best_row": None,
+                    "v_start": 0.0, "v_end": 0.0, "rows": [],
+                    "nB": 0, "nF": 0, "h_forced": None,
+                    "cuts": [], "desc_cuts": []}
+        return base
+    old = (float(oracle.obstacle_branch_lb(p1, p2, W))
+           if use_old else 0.0)
     plan = _arc_plan(oracle, p1, p2, max_buildings=max_buildings,
                      corridor_pad=corridor_pad, pad=pad, margin=margin)
     z0, z1 = float(p1[2]), float(p2[2])
@@ -462,7 +558,9 @@ def certified_arc_lb(oracle: Any, p1: Sequence[float], p2: Sequence[float],
         cr = max(0.0, peak - z0) if peak is not None else 0.0
         dr = max(0.0, peak - z1) if peak is not None else 0.0
         val = split_branch_lp(d_u, dz, W, cr, dr,
-                              plan["v_start"], plan["v_end"])
+                              plan["v_start"], plan["v_end"],
+                              plan.get("cuts", ()),
+                              plan.get("desc_cuts", ()))
         if detail:
             rows_out.append({"h": h, "d": d_u, "peak": peak, "Q": val})
         if val < best:
@@ -476,7 +574,9 @@ def certified_arc_lb(oracle: Any, p1: Sequence[float], p2: Sequence[float],
                 "best_row": best_row, "v_start": plan["v_start"],
                 "v_end": plan["v_end"], "rows": rows_out,
                 "nB": plan["nB"], "nF": plan["nF"],
-                "h_forced": plan["h_forced"]}
+                "h_forced": plan["h_forced"],
+                "cuts": list(plan.get("cuts", ())),
+                "desc_cuts": list(plan.get("desc_cuts", ()))}
     return lb
 
 

@@ -4,14 +4,12 @@
 The discrete convex obstacle problem solved by
 :func:`aero_gcs.height_profile.continuous_height_energy` is
 
-    min sum_i ds_i f((z_{i+1}-z_i)/ds_i) + beta_up (z_0 - z0) + beta_dn (z_N - z1)
+    min sum_i ds_i f((z_{i+1}-z_i)/ds_i) + beta_up z_0 + beta_dn z_N
     s.t. z_i >= l_i,  l_0 = max(h_0, z0), l_N = max(h_N, z1),
 
-where ``z0, z1`` are the physical endpoint altitudes and ``f = psi**`` is the
-lower convex envelope of the specific energy.  Its Fenchel dual is a separable
-concave isotonic problem in the slope price ``p`` with
-``beta_up >= p_0 >= ... >= p_{N-1} >= -beta_dn`` (plus the constant
-``beta_up (l_0 - z0) + beta_dn (l_N - z1)``).  Pool-Adjacent-
+where ``f = psi**`` is the lower convex envelope of the specific energy.  Its
+Fenchel dual is a separable concave isotonic problem in the slope price ``p``
+with ``beta_up >= p_0 >= ... >= p_{N-1} >= -beta_dn``.  Pool-Adjacent-
 Violators (PAVA) solves the dual in ``O(N log N + N log K)`` without an LP
 matrix; the primal taut-string profile is reconstructed from each pooled
 block's slope interval.  The energy agrees with the full LP to machine

@@ -1,32 +1,23 @@
 {
-  "planner": {
-    "mode": "height_layers",
-    "kwargs": {
-      "profile_mode": "lp",
-      "candidate_mode": "height_layers",
-      "lp_top_k": 0,
-      "n_segments": 60
-    }
-  },
   "city": "shenzhen_futian",
   "nodes": 10,
   "K": 2,
-  "exact_opt_J": 229332.1773251667,
+  "exact_opt_J": 257313.27416531887,
   "exact_routes": [
     [
       0,
       10,
       3,
-      5,
       6,
+      5,
       1,
       0
     ],
     [
       0,
-      8,
-      9,
       7,
+      9,
+      8,
       2,
       4,
       0
@@ -34,10 +25,29 @@
   ],
   "exact_feasible_subsets": 1023,
   "exact_arc_queries": 22570,
-  "exact_time_s": 1614.55,
-  "grid_lb_kJ": 229.3153,
-  "grid_ub_kJ": 229.3379,
-  "grid_gap_pct": 0.0099,
-  "grid_budget_s": 120.0,
-  "exact_minus_grid_ub_kJ": -0.0057
+  "exact_time_s": 45.76,
+  "lazy_lb_J": 251283.39320850954,
+  "lazy_ub_J": 257313.2741653189,
+  "lazy_gap_pct": 2.3434006567944383,
+  "exact_bracket_ok": true,
+  "lazy_routes": [
+    [
+      0,
+      7,
+      9,
+      8,
+      2,
+      4,
+      0
+    ],
+    [
+      0,
+      10,
+      3,
+      6,
+      5,
+      1,
+      0
+    ]
+  ]
 }

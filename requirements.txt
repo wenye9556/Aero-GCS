@@ -3,8 +3,14 @@ scipy>=1.9
 numba>=0.57
 shapely>=2.0
 ortools>=9.4
-
 matplotlib>=3.7
+pillow>=9.0
+PyMuPDF>=1.24
+pytest>=7.0
 
 # Optional: commercial MILP comparison (scripts/bench_gurobi.py)
 # gurobipy>=11.0
+
+# Supplementary site/video rebuild only:
+# edge-tts>=7.0
+# playwright>=1.50 (and `npm ci` in supplementary_site/_src for three.js)

@@ -1,14 +1,14 @@
 {
   "cell": "sg_10",
   "timelimit_s": 600.0,
-  "wall_s": 48.0,
+  "wall_s": 2.8,
   "status": 2,
-  "solutions": 7,
-  "gurobi_obj_kJ": 190.664,
-  "gurobi_bound_kJ": 190.664,
+  "solutions": 5,
+  "gurobi_obj_kJ": 237.58,
+  "gurobi_bound_kJ": 237.58,
   "gurobi_gap_pct": 0.0,
-  "our_LB_kJ": 190.6323,
-  "our_UB_kJ": 190.6638,
-  "our_gap_pct": 0.0165,
-  "certified_gap_of_gurobi_pct": 0.017
+  "our_LB_kJ": 237.5336,
+  "our_UB_kJ": 237.5802,
+  "our_gap_pct": 0.0196,
+  "certified_gap_of_gurobi_pct": 0.02
 }

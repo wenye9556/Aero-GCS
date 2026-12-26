@@ -1,125 +1,169 @@
-# Aero-GCS: Certified Energy Routing of Urban Drone Delivery Fleets in 3D Airspace
+# Aero-GCS: Online Trajectory Oracles and Path-Valid Certificates for Energy-Minimal Three-Dimensional Urban Drone Routing
 
-Code, instances, and reproduction artifacts for the manuscript
-"Certified Energy Routing of Urban Drone Delivery Fleets in Three-Dimensional
-Airspace: A Branch-and-Price Framework with an Online Trajectory Oracle".
-Arc costs are synthesized **online at query time** by the Height-Layered
-Continuous-height Oracle (HLCO), which returns explicit clearance-validated
-continuous-height trajectories and payload-dependent BEMT energy from static
-city geometry; no offline trajectory or energy table is stored.
+Code, instances and reproduction artifacts for the manuscript
+"Online Trajectory Oracles and Path-Valid Certificates for Energy-Minimal
+Three-Dimensional Urban Drone Routing" (EJOR submission).
 
-## Key features
+- **Code, instances and canonical certificates:** <https://github.com/wenye9556/Aero-GCS>
+- **Interactive supplementary gallery, 90 s EN/ZH films and subtitles:** <https://wenye9556.github.io/aero-gcs-supplementary/>
 
-- **Height-Layered Continuous-height Oracle** (`src/aero_gcs/trajectory.py` +
-  `layered_paths.py` + `fast_height.py` + `height_profile.py` + `online.py`):
-  each `(i, j, payload)` query enumerates all critical roof-clearance layers
-  with lifted endpoints (endpoint-covering footprints exempt from the lateral
-  raster), buffered visibilities, Numba grid-\(A^*\), strict visibility
-  string-pulling, and exact PAVA/taut-string height profiles
-  (`fast_height.py`, ~1 ms warm, machine-precision equivalent to the full LP).
-  Every candidate is evaluated; clearance is validated at every breakpoint,
-  realized segment endpoint, dense sample and against solid prisms, and the
-  oracle returns an explicit 3D waypoint polyline, realized height profile,
-  branch, clearance margin and energy.  On the deterministic 108-query 60-node
-  sample this reduces feasible arc energy by a mean 21.8% (max 94.5%) and cuts
-  the mean certified continuous-path gap from 7.27% to 5.38% (108/108
-  admissible; one outlier 30.8%), documented in
-  `results/logs/continuous_oracle_validation.json`.  The historical
-  `candidate_mode="legacy"` / `visibility_height` modes remain available for
-  the ablation baselines.  No `.npy` trajectory/energy tensor is stored or loaded.
-- **Dual-channel lazy oracle** (`OracleArcCosts` in `engine.py`): columns, RMP
-  objective, battery gates and incumbents use exact online trajectory queries
-  at realized suffix loads; completion bounds, A* heuristics and Farley/DP
-  certification use an admissible floor-anchor lower-bound table (optionally
-  warmed at a coarse set of payload knots from the same oracle and tightened
-  lazily by queried rows).  `scripts/run_online_lazy.py` runs the lazy path;
-  `scripts/run_single.py` uses the online planner in solve-time grid mode.
-- **Optional cut layer** (`src/aero_gcs/cuts.py`, `docs/theory/cut_generation_derivations.md`):
-  obstacle/energy-aware entry-arc rounded capacity cuts with arc-additive
-  pricing, cut-aware Farley certification, SRI-3 cuts with a state-augmented
-  exact pricing DP for small active pools plus an admissible cut relaxation
-  fallback, and parametric min-cut/local-search separation.  A rigorous
-  W-adaptive interval-certified affine envelope with certified continuous-path
-  bounds is used in validation: the new `certified_bounds.py` combines the
-  all-local height-threshold disjunction, inward bevel inner footprints, a
-  conservative fast geodesic, and the mandatory terminal-vertical
-  decomposition (raised e.g. SH 41→40 q=1 from 5.96 to 7.92 kJ; 108/108
-  admissible, mean gap 5.38% vs 7.27% old on the 60-node arc sample).
-  Engine flags `enable_entry_cuts` / `enable_sri` are opt-in and default off.
-- **Innovation-oriented ablation logs**: route-level obstacle/height-layer model
-  ablation across the three 60-node cities (P0 planar matched-hover vs P2
-  online visibility/height-layer planner; P1 legacy-branch arc-level ablation)
-  and obstacle-cut arc-level ablation are written
-  to `results/logs/innovation_model_ablation.json` and
-  `results/logs/obstacle_cut_ablation.json`.
-- **Theory fixes** (`docs/theory/`):
-  - backward suffix-load label state `g_i` and correct Pareto dominance
-    (`g1 <= g2`, `rc1 <= rc2`, `E1 <= E2`, `M1 subset M2`);
-  - proofs of dominance, energy pruning, floor-quantization/interpolation
-    lower bounds and ng-relaxation validity;
-  - consistent payload/depot-return equations in the MINLP (Section 3.6);
-  - explicit guarantee scope: class-exact model certificates, realizable
-    upper bounds, and the universal W-adaptive affine and height-threshold obstacle-cut lower bound for continuous paths.
-- **2D benchmark with matched hover accounting**: the planar reference model
-  now uses the same pre-release hover term and release convention as the 3D
-  model, isolating vertical-routing effects.
-- **Independent verification** (`scripts/verify_online_small.py`,
-  `scripts/verify_universal_lb.py`, `tests/`): exact small-instance
-  pricing/partition checks that call the online oracle directly at realized
-  suffix loads, dominance/rounding stress tests, online-oracle parity/unit
-  tests, and trajectory-planning/clearance tests.
+The project is organised around four certificate groups:
+
+- **A — genuinely online continuous-height trajectory oracle.**
+  `OnlineArcOracle` (`src/aero_gcs/online.py`, `trajectory.py`,
+  `layered_paths.py`, `fast_height.py`, `height_profile.py`) reads raw instance
+  geometry and physics constants. Raw polygons, STRtree and inflated footprints
+  are constructed lazily on the first actual geometry query; each queried
+  `(i,j,payload)` is synthesized and validated from scratch and only queried
+  entries are memoized. No precomputed trajectory/energy tensor, global
+  visibility graph, obstacle lower-bound grid or solve-start 21/41-anchor table
+  is stored or read by the production path; local per-query candidate geometry
+  is constructed lazily and cached.
+- **B — online dual-channel branch-and-price theory.**
+  `OracleArcCosts` (`engine.py`) separates exact/upper costs from an admissible
+  lower channel. Suffix-load dominance, energy pruning, floor quantization,
+  ng-superset legality, Farley/tree bounds and lazy admissibility are proved;
+  full proofs are in the supplement. The 10-customer exact DP and Gurobi checks
+  refer to explicitly labelled finite/oracle modes, not to the continuous model.
+- **C — continuous-path valid bound CVB+.**
+  `certified_bounds.py` combines an all-local height-threshold disjunction,
+  inward-bevel inner footprints, a conservative fast geodesic, a pitch-aware
+  split branch LP with mandatory terminal pure-vertical segments, endpoint
+  clearance-window cuts, and floor-anchor admissibility. It is valid for every model-feasible continuous
+  trajectory, not only the planner class.
+- **D — online ordered depth-flow certificate.**
+  `depth_flow_bounds.py` builds a 41-anchor ordered-payload depth-indexed flow
+  LP with certified payload-slope tilted affine floor underestimators, analytic
+  W-adaptive branch lower bounds generated on demand (plus mandatory endpoint
+  clearance-window verticals), binary-MILP-separated valid rounded-capacity cuts,
+  and one lazy CVB+ support-refinement round on empty return arcs and selected
+  support arcs.
+  `scripts/certify_large_continuous.py` produces the canonical nine-instance
+  `open_interval` results from raw data and all-layer HLCO-TG upper-bound
+  replays; no stored trajectory, energy tensor or obstacle lower-bound grid is
+  used.
+
+## Canonical results
+
+`results/logs/large_instance_certificates.json` is the single source of truth
+for the nine online certificates (three cities × 60/90/120 nodes; 59/89/119
+customers). All nine rows are `status: open_interval` for the unrestricted
+continuous-trajectory model: LB is the depth-flow global lower bound, UB is the
+energy of an explicit feasible height-layer dispatch replayed at realised
+suffix loads, and every UB passed clearance, capacity and 360 kJ battery gates.
+
+Current canonical gaps: **3.59%–6.07% (mean 4.93%, median 5.15%)**;
+LB 912.75–1,894.13 kJ; UB 948.23–2,016.45 kJ (displayed endpoints conservatively rounded outward; exact values and gaps in JSON). The historical eager 21-anchor
+planner-cost baseline (2.70%–11.45%) is recorded separately in the same JSON
+and in `ablation4_post.json` (seed-42 campaign; other seeds are archived in
+`ablation4_post_s43.json` and `ablation4_post_s44.json`); it certifies a finite 21-anchor table, not all
+continuous trajectories, and is **not** an online result. Both objects are
+reported separately rather than treated as like-for-like gaps.
+
+Other evidence:
+
+- `results/logs/continuous_oracle_validation.json` — 108-query 60-node arc
+  study: height-layer planner feasible on 108/108, mean arc-energy reduction
+  34.21%; CVB+ mean arc gap 5.35% vs earlier cut 7.27%; all-layer HLCO-TG mean global gap 4.47%; 108/108 admissible.
+- `results/logs/verify_online_{sg,sz,sh}10.json` — Held–Karp exact DP on
+  10-customer instances, visibility-height fast oracle at realised suffix loads.
+- `results/logs/gurobi_*_10_600s.json` — Gurobi 12 on the historical 21-anchor
+  SOS2 planner-cost model.
+- `results/logs/large_instance_certificates.json` — canonical online
+  certificates, per-instance query/time counts and historical baselines.
+- `results/archive/legacy_best_routes.json` — feasible route sequences only
+  (best seed per instance); no energies or trajectories are reused. All UBs
+  are generated by replaying these sequences through the online oracle.
 
 ## Layout
 
 ```
 src/aero_gcs/
-  constants.py      physical/aerodynamic/battery constants (SSOT)
-  physics.py        BEMT power, affine envelope, 3D clearance geometry
-  trajectory.py     online visibility/height-layer trajectory planner
-  layered_paths.py  critical-height layered raster/grid-A* candidates + lifted endpoints
-  fast_height.py    exact PAVA/taut-string continuous-height profile solver
-  certified_bounds.py continuous-path lower bounds (all-local threshold + split LP)
-  height_profile.py continuous-height LP, T-2 realization, polyline clearance
-  online.py         online arc oracle + coarse warm cache + planar/lower grids
-  engine.py         branch-and-price / pricing / certificates / LNS / dual-channel costs
-  paths.py          canonical project paths
-  experiments/
-    runner.py       experiment driver (run / ablation / model / p3 / p4)
-    figures.py      paper figure renderer (F1-F5)
-scripts/            experiment, verification, figure and packaging entry points
-tests/              unit/regression/verification tests
-data/instances/     three cities x {10,60,90,120} node instances
-results/logs/       canonical evidence JSONs produced by the pipeline
-paper/              revised manuscript, supplement, references, figures
-docs/               theory proofs and protocol notes
+  constants.py          physical, aerodynamic, battery constants (SSOT)
+  physics.py            BEMT power, certified affine envelopes, 3D clearance
+  trajectory.py         online visibility/height-layer trajectory planner
+  layered_paths.py      layered raster candidates + lifted endpoints
+  fast_height.py        PAVA/taut-string continuous-height profile solver
+  height_profile.py     continuous-height LP, T-2 realization, clearance checks
+  certified_bounds.py   CVB+ continuous-path lower bounds (pitch-aware split LP)
+  online.py             OnlineArcOracle; legacy eager helpers are isolated
+                        historical baselines and are not used in production
+  depth_flow_bounds.py  online ordered depth-flow LB certificate
+  engine.py             branch-and-price engine and dual-channel cost theory
+  experiments/          legacy experiment helpers (not used by the canonical depth-flow path)
+scripts/
+  certify_large_continuous.py   canonical 9-instance online certificate
+  make_online_certificate_figure.py  F7 from canonical JSON
+  make_hazard_schematics.py     original hazard schematics used in the paper
+  check_online_consistency.py   EN/ZH table/PDF/metadata consistency check
+  verify_online_small.py        exact 10-customer DP verification
+  run_continuous_oracle_validation.py  108-query arc/CVB+ validation
+  planner_ablation.py, run_ablation_all.py, aggregate_replication.py, ...
+  audit_release.py             clean-release and online-compliance audit
+data/instances/         three cities × {10,60,90,120} node instances
+results/logs/           canonical evidence JSONs
+results/archive/        route-only historical baseline
+paper/                  manuscript (EN/ZH), supplement, cover letter, figures
+docs/audit/             final gap-closure and release audit report
+docs/theory/            supporting derivations (some historical, marked)
+EJOR_submission/        submission package (built with journal-submission-package)
+supplementary_site/     local snapshot of the interactive gallery + film build chain
+                        (published separately to aero-gcs-supplementary; gitignored here)
+NOTICE.md, CITATION.cff, data/README.md   licence/attribution and citation metadata
 ```
 
 ## Quick start
 
-```bash
-set PYTHONPATH=src
-python -m aero_gcs.experiments.runner selfcheck
-python scripts/run_single.py --city shanghai_lujiazui --nodes 60 --budget 500
-python scripts/run_online_lazy.py --city singapore_marinabay --nodes 10 --K 2 --budget 20 --warm-knots 5
-python scripts/verify_online_small.py --city singapore_marinabay --nodes 10 --K 2
+```powershell
+$env:PYTHONPATH = "src"
+python -m pytest -q
+python scripts/verify_online_small.py --city singapore_marinabay --nodes 10 --K 2 --budget 20
 python scripts/run_continuous_oracle_validation.py
-python scripts/repair_instance_geometry.py
-python scripts/run_ablation_all.py --seeds 42 --cells-parallel 3 --grid-procs 16
-# (builds each cell's deterministic in-memory 21-anchor grid sequentially, then
-#  solves independent cell/seed tasks with 3 single-threaded workers; each timed
-#  solve gets a dedicated core, no offline tensor is written or read)
-# multi-seed replication (seed-suffixed outputs, canonical seed-42 files untouched):
-#   python scripts/run_ablation_all.py --seeds 43,44 --cells-parallel 3 --grid-procs 16
-#   python scripts/aggregate_replication.py
-python scripts/run_2d_all.py
-python scripts/p3_from_p5.py
-python -m aero_gcs.experiments.runner p4
-python -m aero_gcs.experiments.figures
-python scripts/planner_ablation.py
+python scripts/make_online_certificate_figure.py
+python scripts/certify_large_continuous.py --only sg_60 --out results/logs/smoke_sg60.json  # smoke only; full run is long
 python scripts/audit_release.py
 ```
 
-`run_single.py` builds the in-memory online cost grid and solves; `run_online_lazy.py`
-uses the dual-channel lazy oracle (optionally with a parallel 5-knot lower-bound
-warm cache) and reports oracle query counts. The online-planner exact
-verification is run with `scripts/verify_online_small.py`.
+The nine-instance run is computationally heavy: per-instance LB times are
+293.0–1,671.5 s under the recorded experimental conditions (dominated by sparse
+LP solves, cut separation, CVB+ support refinement and on-demand anchor evaluation); UB replay times are 90.5–428.6 s.
+The canonical JSON records all parameters (`q_steps=41`, `max_cuts=120`,
+`cut_rounds=12`, `refine_rounds=1`, `cvb_budget=800`; certified weight cells are
+0.5 N except SZ90, which uses a finer 0.1 N subdivision). Geometry indexing is
+lazy; first-use construction inside the run is included in the recorded
+per-cell times (process start-up is excluded).
+The production path never calls the eager tensor builders; those remain only
+for reproducing historical baselines and are explicitly marked in code and docs.
+
+## Citation
+
+```bibtex
+@misc{Zhang2026AeroGCS,
+  author       = {Zhang, Zhiqiang and Hu, Yucong and Jin, Xuefeng and Pei, Mingyang},
+  title        = {Online Trajectory Oracles and Path-Valid Certificates for
+                  Energy-Minimal Three-Dimensional Urban Drone Routing},
+  year         = {2026},
+  howpublished = {EJOR submission (unpublished manuscript)},
+  url          = {https://github.com/wenye9556/Aero-GCS}
+}
+```
+
+See `CITATION.cff`. The supplementary film/gallery is at
+<https://wenye9556.github.io/aero-gcs-supplementary/>.
+
+## Licence and data attribution
+
+Code is MIT-licensed (`LICENSE`). OSM-derived building data are © OpenStreetMap
+contributors under ODbL and are not relicensed by MIT. Original figures,
+videos and text are CC-BY 4.0 unless noted; see `NOTICE.md` and
+`data/README.md`. The hazard illustrations are original schematics, not
+third-party photographs.
+
+## Scope
+
+The manuscript reports valid one-sided certificates. No exact continuous
+optimum, no completing trajectory and no optimality claim over arbitrary
+continuous paths is made; the nine rows are open intervals. CVB+ and the
+depth-flow LP are relaxations, and every reported UB is an explicit validated
+dispatch. See `paper/manuscript.pdf`, `paper/manuscript_zh.pdf` and
+`paper/supplementary_material.pdf`.
